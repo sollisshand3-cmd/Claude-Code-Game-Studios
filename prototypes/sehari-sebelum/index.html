@@ -1,0 +1,469 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: adakah hari persediaan yang tenang-tapi-menyeramkan, diikuti dunia yang runtuh secara logik, membuatkan pemain mahu terus bertahan? -->
+<!-- Date: 2026-11-29 -->
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sehari Sebelum</title>
+<style>
+  :root { --bg: rgba(12,14,16,0.82); --line: rgba(255,255,255,0.09); --ink: #e8e2d4; --dim: #a8a296; --blood: #b3281e; --toxic: #7aff5a; --warn: #e8c83a; --good: #7fdc7a; }
+  html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; color: var(--ink); font: 15px/1.35 system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif; user-select: none; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #ui button, #ui input, .window, .screen, #hotbar, #buildbar { pointer-events: auto; }
+  .panel { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+  kbd { display: inline-block; min-width: 18px; padding: 1px 6px; margin: 0 2px; border: 1px solid #6a655a; border-bottom-width: 3px; border-radius: 4px; background: #1c1e20; color: #f2ecdc; font: 600 14px system-ui, sans-serif; text-align: center; }
+  #hud { display: none; }
+  #topleft { position: fixed; left: 14px; top: 14px; width: 300px; }
+  #clock .big { font: 700 22px system-ui, sans-serif; letter-spacing: 0.5px; }
+  #clock .big span { color: var(--warn); margin-left: 6px; }
+  #clock { font-size: 14px; color: var(--dim); }
+  .tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 3px; font: 700 14px system-ui; letter-spacing: 1px; }
+  .tag.calm { background: #2a3a2a; color: #b8e0a8; } .tag.bad { background: #4a1210; color: #ff9a8a; }
+  #objectives { margin-top: 8px; font-size: 14px; }
+  #objectives .ttl { font-weight: 700; color: var(--warn); margin-bottom: 4px; }
+  .obj { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; color: var(--ink); }
+  .obj.done { color: #8a8a80; text-decoration: line-through; }
+  .obj .box { width: 12px; height: 12px; border: 2px solid #8a8478; border-radius: 2px; margin: 3px 3px 0 2px; flex: none; }
+  #topright { position: fixed; right: 14px; top: 14px; width: 200px; }
+  #minimap { width: 200px; height: 200px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+  #infect { margin-top: 6px; font-size: 14px; text-align: center; }
+  #needs { position: fixed; left: 122px; bottom: 14px; width: 190px; }
+  .need, .meter, .org { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .need.warn { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  .bar { flex: 1; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; }
+  #bodymini { position: fixed; left: 14px; bottom: 14px; width: 92px; padding: 6px; }
+  #bodycv { display: block; margin: 0 auto; }
+  #meters { font-size: 14px; } .virus { display: flex; gap: 4px; align-items: center; color: var(--toxic); font-size: 14px; }
+  #hotbar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
+  .slot { position: relative; width: 56px; height: 56px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .slot img { width: 40px; height: 40px; }
+  .slot b { position: absolute; left: 4px; top: 1px; font-size: 14px; color: var(--dim); }
+  .slot .ct { position: absolute; right: 4px; bottom: 2px; font-size: 14px; font-weight: 700; }
+  .slot.weapon { width: 190px; justify-content: flex-start; gap: 8px; padding: 0 8px; }
+  .slot.weapon .nm { font-size: 14px; } .slot.weapon .ct { right: 8px; top: 4px; bottom: auto; color: var(--warn); }
+  .slot .dur, .item .dur { position: absolute; left: 6px; bottom: 4px; height: 3px; background: var(--good); border-radius: 2px; max-width: calc(100% - 12px); }
+  .slot.info { width: 170px; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 8px; font-size: 14px; color: var(--dim); }
+  .slot.info span:empty { display: none; }
+  #prompt { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); display: none; font-size: 16px; padding: 6px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
+  #actionbar { position: fixed; left: 50%; bottom: 138px; transform: translateX(-50%); width: 300px; height: 24px; display: none; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  #actionbar .fill { height: 100%; background: linear-gradient(90deg, #6a8a3a, #9ac04a); }
+  #actionbar span { position: absolute; inset: 0; text-align: center; line-height: 24px; font-size: 14px; text-shadow: 0 1px 2px #000; }
+  #news { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); max-width: 560px; display: none; background: rgba(8,8,8,0.88); border-left: 4px solid var(--blood); padding: 8px 14px; font-size: 15px; border-radius: 4px; }
+  #news b { display: block; color: #ff8a7a; font-size: 14px; letter-spacing: 1.5px; }
+  #log { position: fixed; left: 14px; bottom: 232px; width: 340px; display: flex; flex-direction: column; gap: 4px; }
+  .msg { font-size: 14px; padding: 4px 10px; background: rgba(10,10,10,0.7); border-left: 3px solid #8a8478; border-radius: 3px; transition: opacity 0.4s; }
+  .msg.bad { border-color: var(--blood); color: #ffb8aa; } .msg.good { border-color: var(--good); } .msg.warn { border-color: var(--warn); color: #f2e2a0; }
+  #hint { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); display: none; font-size: 15px; border-color: rgba(232,200,58,0.35); }
+  #buildbar { position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); display: none; max-width: 860px; }
+  #buildbar .ttl { font-weight: 700; color: var(--warn); } #buildbar small { color: var(--dim); font-weight: 400; }
+  #buildbar .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  #buildbar .cost span { margin-right: 10px; font-size: 14px; } .ok { color: var(--good); } .no, .bad { color: #ff8a7a; }
+  #sleepov { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.72); font: 700 30px system-ui; letter-spacing: 3px; }
+  #sleepov small { font: 15px system-ui; letter-spacing: 0; color: var(--dim); margin-top: 8px; }
+  #fps { position: fixed; right: 14px; bottom: 14px; font-size: 14px; color: var(--dim); }
+  #hover { position: fixed; display: none; transform: translate(-50%, -100%); font-size: 14px; padding: 2px 8px; background: rgba(0,0,0,0.7); border-radius: 3px; white-space: nowrap; }
+  .bubble { position: fixed; transform: translate(-50%, -100%); max-width: 240px; padding: 6px 10px; background: rgba(240,234,220,0.95); color: #1a1a1a; border-radius: 8px; font-size: 14px; }
+  .bubble b { display: block; font-size: 14px; color: #6a3a2a; }
+  button { font: 600 15px system-ui, sans-serif; color: var(--ink); background: #22262a; border: 1px solid #3a3f44; border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #2e3338; border-color: #5a6066; } button.on { background: #4a2a1e; border-color: var(--blood); color: #fff; }
+  button.primary { background: var(--blood); border-color: #e0483a; color: #fff; } button.primary:hover { background: #c8382a; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .window { background: rgba(14,16,18,0.95); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); padding: 16px 20px; max-height: 88vh; overflow: auto; }
+  .window h2 { margin: 0 0 12px; font: 800 24px system-ui; letter-spacing: 2px; text-transform: uppercase; color: #f2ecdc; }
+  .window.wide { width: min(900px, 94vw); }
+  #panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1100px, 96vw); height: min(640px, 88vh); display: none; flex-direction: column; padding: 0; overflow: hidden; }
+  .tabs { display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: rgba(0,0,0,0.3); }
+  .tabs .spacer { flex: 1; }
+  #tabbody { flex: 1; overflow: auto; padding: 12px 14px; }
+  .cols { display: flex; gap: 14px; height: 100%; }
+  .col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .col.eq { width: 210px; flex: none; } .col.grid { flex: 1; } .col.detail { width: 240px; flex: none; } .col.loot { flex: 1; background: rgba(90,60,30,0.12); border-radius: 6px; padding: 6px; }
+  .ttl { font-weight: 700; color: #f2ecdc; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .eqslot { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; min-height: 36px; cursor: pointer; }
+  .eqslot span { width: 56px; color: var(--dim); font-size: 14px; } .eqslot img { width: 30px; height: 30px; } .eqslot b { font-size: 14px; font-weight: 600; } .eqslot i { color: #555; }
+  .wbar { margin-top: 8px; font-size: 14px; }
+  .items { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  .cat { width: 100%; font-size: 14px; color: var(--warn); margin-top: 4px; }
+  .item { position: relative; width: 64px; height: 78px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .item:hover { border-color: #6a6a5a; } .item.sel { border-color: var(--warn); background: rgba(232,200,58,0.08); } .item.stale { filter: sepia(0.7) hue-rotate(40deg); }
+  .item img { width: 44px; height: 44px; margin-top: 2px; } .item .nm { font-size: 14px; width: 60px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .ct { position: absolute; right: 3px; top: 1px; font-size: 14px; font-weight: 700; }
+  .empty { color: var(--dim); }
+  .detail p { font-size: 14px; color: var(--dim); margin: 0; } .facts { font-size: 14px; } .bigicon { width: 80px; height: 80px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; } .acts.small button { padding: 3px 9px; }
+  .parts { flex: 1; overflow: auto; } .part { border-bottom: 1px solid var(--line); padding: 6px 0; } .pn { display: flex; justify-content: space-between; }
+  .wound { font-size: 14px; color: #f2c8b8; } .part small { color: var(--dim); font-size: 14px; } .treat { margin: 4px 4px 0 0; padding: 3px 10px; }
+  .organs { width: 260px; flex: none; } .org span { width: 90px; font-size: 14px; } .vit { font-size: 14px; } .organs p { font-size: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--dim); } .legend.col { flex-direction: column; width: 300px; } .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+  .recipe { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; } .recipe img { width: 44px; height: 44px; } .recipe > div { flex: 1; } .recipe small { display: block; font-size: 14px; color: var(--dim); } .recipe.ok { border-color: rgba(127,220,122,0.35); }
+  .sub { color: var(--dim); font-size: 14px; }
+  .mapwrap { display: flex; gap: 14px; } #bigmap { width: 520px; height: 520px; border-radius: 6px; border: 1px solid var(--line); }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; }
+  #create, #settings, #controls, #pause { background: rgba(0,0,0,0.55); }
+  .titlebox { text-align: center; padding: 30px; }
+  .titlebox .kicker { font: 700 15px system-ui; letter-spacing: 6px; color: #ff8a7a; }
+  .titlebox h1 { margin: 6px 0 4px; font: 900 min(96px, 12vw)/1 Impact, "Arial Narrow Bold", "Helvetica Neue", sans-serif; letter-spacing: 8px; color: #f2ecdc; text-shadow: 0 4px 0 #3a0c08, 0 0 40px rgba(179,40,30,0.55); }
+  .titlebox .sub { font-size: 17px; color: #d8d0c0; text-shadow: 0 2px 6px #000; margin-bottom: 26px; }
+  .titlebox .btns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .titlebox .btns button { width: 260px; padding: 11px; font-size: 17px; background: rgba(20,22,24,0.85); }
+  .titlebox .btns button.primary { background: var(--blood); }
+  .titlebox .foot { margin-top: 22px; color: var(--dim); font-size: 14px; }
+  .over h1 { font-size: min(64px, 9vw); color: #ff9a8a; }
+  .stats { display: flex; gap: 30px; justify-content: center; margin: 18px 0; } .stats div { display: flex; flex-direction: column; } .stats b { font: 800 36px system-ui; } .stats span { color: var(--dim); font-size: 14px; }
+  .btns.row { display: flex; flex-direction: row; gap: 10px; justify-content: flex-end; margin-top: 14px; } .over .btns.row { justify-content: center; }
+  .btns.col { display: flex; flex-direction: column; gap: 8px; min-width: 260px; }
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .mode { text-align: left; padding: 10px; } .mode b { display: block; font-size: 17px; } .mode small { display: block; font-weight: 400; font-size: 14px; color: var(--dim); margin-top: 4px; }
+  .mode.on small { color: #f2d8d0; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .opt > span { font-size: 15px; color: #d8d0c0; } .choices { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } .choices button { padding: 4px 10px; font-size: 14px; }
+  .choices input { width: 110px; font: 15px system-ui; background: #111; color: var(--ink); border: 1px solid #3a3f44; border-radius: 4px; padding: 4px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; } .ctl div { display: flex; gap: 10px; align-items: center; font-size: 15px; } .ctl kbd { min-width: 120px; }
+  #figlabels { position: fixed; inset: 0; display: none; pointer-events: none; }
+  #figlabels div { position: absolute; transform: translateX(-50%); font: 700 16px system-ui; color: #f2ecdc; text-shadow: 0 2px 4px #000; text-align: center; white-space: nowrap; }
+  #figlabels h3 { position: absolute; left: 0; right: 0; top: 20px; text-align: center; margin: 0; font: 800 26px system-ui; letter-spacing: 3px; }
+  @media (max-width: 900px) { #needs { display: none; } #log { width: 240px; } .modes { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size of the 2D overlay
+const PIXEL = false;
+const FONT = 'system-ui, sans-serif';
+const TITLE = 'Sehari Sebelum';
+const CONTROLS = ['WASD: bergerak', 'Tetikus: serang', 'E: interaksi', 'Tab: beg & badan', 'B: bina', 'Esc: jeda', 'M: senyap'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen: the 2D overlay canvas covers the window ----------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() { const r = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(innerWidth * r); canvas.height = Math.round(innerHeight * r); }
+addEventListener('resize', fit); fit();
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Tab') e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => { down.clear(); INPUT.mouse = [false, false, false]; });
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; if (typeof logMsg === 'function' && G) logMsg(m ? 'Bunyi disenyapkan.' : 'Bunyi dihidupkan.', 'info'); }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+</script>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/body.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/player.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script>
+'use strict';
+// ---- Scenes ------------------------------------------------------------------------------
+// title (main menu over a living town), create (world options), settings, controls, play, pause,
+// over (one life: the end), figures (every creature side by side, for the outline check).
+let scene, state;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: 0, gained: '', day: 1, hour: 7, hp: 100, kills: 0, alive: true, zombies: 0, weather: 'cerah' };
+}
+function menuOpts() { return Object.assign({}, DEFAULT_OPTS, { seed: Number(params.get('seed')) || CONFIG.seed }); }
+function toMenu() {
+  newGame(menuOpts(), null, true);
+  G.time = 18.9; G.wx.target = 'hujan'; G.wx.rain = 0.5; G.wx.cloud = 0.8; G.wx.wet = 0.8; G.wx.nextAt = 999;
+  for (let k = 0; k < 14; k++) { const z = spawnZombie(chance(0.2) ? 'runner' : 'walker', rr(-30, 30), 4 + rr(-3, 3)); z.ai = 'wander'; }
+  for (const e of G.ents) if (e.kind === 'npc' && chance(0.6)) { e.alive = false; e.ai = 'dead'; e.deadT = 3; bloodDecal(e.x, e.z, 0.8); }
+  scene = 'title'; UI.createOpts = null; syncScreens();
+}
+function startGame(opts) {
+  const o = Object.assign({}, opts || UI.createOpts || menuOpts());
+  newGame(o);
+  scene = 'play'; syncScreens();
+  GFX.camTarget.set(G.player.x, G.player.y, G.player.z);
+  if (params.get('zoom')) GFX.zoom = GFX.zoomTarget = +params.get('zoom');
+  logMsg(o.prep ? `Hari 1, ${fmtHour(G.time % 24)}. Hari yang biasa di Pekan Lembah.` : 'Hari 2. Pekan Lembah sudah jatuh.', 'info');
+}
+function continueGame() { const s = readSave(); if (!s) return; newGame(s.opts, s); scene = 'play'; syncScreens(); GFX.camTarget.set(G.player.x, G.player.y, G.player.z); }
+function restartGame() { startGame(Object.assign({}, G.opts, { seed: Math.floor(1000 + rng() * 8999) })); }
+
+const scenes = {
+  figures: { update(dt) { state.t += dt; }, draw() { drawFigures(); } },
+  title: {
+    update(dt) { if (pressed('Enter')) { scene = 'create'; renderCreate(); syncScreens(); return; } simStep(dt); },
+    draw() { drawWorld(true); },
+  },
+  create: {
+    update(dt) { if (pressed('Enter')) { startGame(); return; } if (pressed('Escape')) { scene = 'title'; syncScreens(); return; } simStep(dt); },
+    draw() { drawWorld(true); },
+  },
+  settings: { update(dt) { if (pressed('Escape')) { scene = UI.settingsBack || 'title'; syncScreens(); } if (G.menu) simStep(dt); }, draw() { drawWorld(G.menu); } },
+  controls: { update(dt) { if (pressed('Escape')) { scene = UI.controlsBack || 'title'; syncScreens(); } if (G.menu) simStep(dt); }, draw() { drawWorld(G.menu); } },
+  play: {
+    update(dt) {
+      if (pressed('Escape') || pressed('KeyP')) { if (UI.panelOpen && pressed('Escape')) togglePanel(false); else if (G.buildMode && pressed('Escape')) G.buildMode = false; else { scene = 'pause'; syncScreens(); return; } }
+      if (G.player.alive) {
+        if (pressed('Tab')) togglePanel();
+        if (pressed('KeyC')) togglePanel(!(UI.panelOpen && UI.tab === 'craft'), 'craft');
+        if (pressed('KeyJ')) togglePanel(!(UI.panelOpen && UI.tab === 'map'), 'map');
+        if (pressed('KeyB')) { G.buildMode = !G.buildMode; if (G.buildMode) { togglePanel(false); logMsg('Mod bina. Pilih 1-8, klik kiri untuk bina.', 'info'); } }
+        if (G.buildMode) for (let k = 0; k < BUILDS.length; k++) if (pressed('Digit' + (k + 1))) G.buildSel = k;
+      }
+      if (pressed('KeyZ')) GFX.camAngleTarget += Math.PI / 2;
+      if (pressed('KeyX')) GFX.camAngleTarget -= Math.PI / 2;
+      simStep(dt);
+      if (!G.player.alive) { G.deathAnim && G.deathAnim(dt); if (G.clock - G.deathAt > 3.5) { scene = 'over'; syncScreens(); } }
+    },
+    draw() { drawWorld(false); },
+  },
+  pause: {
+    update() { if (pressed('Escape') || pressed('KeyP')) { scene = 'play'; syncScreens(); } },
+    draw() { drawWorld(false, true); },
+  },
+  over: {
+    update(dt) { if (pressed('KeyR')) { restartGame(); return; } if (pressed('Enter')) { toMenu(); return; } simStep(dt); },
+    draw() { drawWorld(false); },
+  },
+};
+
+// ---- Drawing the world -------------------------------------------------------------------
+let lastDrawT = 0, fpsN = 0, fpsT = 0, menuAng = 0;
+const _v3 = new THREE.Vector3();
+function drawWorld(menu, paused) {
+  const now = clock.now();
+  const rdt = clamp(now - (lastDrawT || now), 0, 0.1); lastDrawT = now;
+  const p = G.player;
+  if (menu) {
+    menuAng += rdt * 0.05;
+    GFX.camAngle = Math.PI / 4 + menuAng; GFX.camAngleTarget = GFX.camAngle; GFX.zoomTarget = 30;
+    updateCamera(rdt, _v3.set(Math.sin(menuAng * 2) * 8, 0, 4));
+  } else {
+    if (INPUT.wheel) { GFX.zoomTarget = clamp(GFX.zoomTarget + INPUT.wheel * 0.02, 10, 50); INPUT.wheel = 0; }
+    updateCamera(rdt, _v3.set(p.x, p.y + 0.6, p.z));
+  }
+  updateLighting(G.time % 24, G.wx, p.flash);
+  // flashlight
+  const fl = GFX.flash;
+  if (p.flash && p.alive && !menu) {
+    fl.intensity = 90; fl.position.set(p.x + Math.sin(p.rot) * 0.3, p.y + 1.3, p.z + Math.cos(p.rot) * 0.3);
+    fl.target.position.set(p.x + Math.sin(p.rot) * 9, p.y, p.z + Math.cos(p.rot) * 9); fl.target.updateMatrixWorld();
+  } else fl.intensity = 0;
+  // houses: lower the walls and lift the roof of the one you are in
+  for (const hs of world.houses) {
+    const inside = !menu && p.house === hs;
+    const tgt = inside ? 0.3 : 1; hs.cut = hs.cut || 1; hs.cut += (tgt - hs.cut) * Math.min(1, rdt * 8);
+    hs.dyn.scale.y = hs.cut; hs.roof.visible = !inside;
+  }
+  // build ghost
+  updateGhost();
+  // x-ray silhouette only when a house stands between the camera and the player
+  if (!menu && p.alive) {
+    let hidden = false; const ca = GFX.camAngle;
+    for (let s2 = 1; s2 < 9 && !hidden; s2 += 0.7) { const x = p.x + Math.sin(ca) * s2, z = p.z + Math.cos(ca) * s2; const ci = cellOf(x), cj = cellOf(z); const hi = inGrid(ci, cj) ? world.cellHouse[ci * N + cj] : 0; if (hi && world.houses[hi - 1] !== p.house && world.houses[hi - 1].roof.visible) hidden = true; }
+    MAT.xray.visible = hidden;
+  }
+  // what the player can see
+  if (!paused) updateVisibility(menu);
+  if (!paused) updateFx(rdt, now, G.wx, GFX.camTarget);
+  assignLights(GFX.camTarget, p.flash);
+  if (world.labBeacon) { const k = 0.5 + 0.5 * Math.sin(now * 3); world.labBeacon.glow.material.opacity = 0.4 + k * 0.5; world.labBeacon.glow.scale.setScalar(7 + k * 4); }
+  // post effects follow the body
+  const b = p.body, mods = bodyMods(b);
+  const fxs = menu ? { vig: 0.2, hurt: 0, desat: 0.15, virus: 0, blur: 0, aberr: 0, grain: 0.02, flash: G.fx.flash } : {
+    vig: clamp(b.panic / 100 + (100 - bodyHealth(b)) / 140, 0, 1), hurt: Math.max(G.fx.hurt * 0.8, bodyHealth(b) < 30 ? 0.25 + Math.sin(now * 4) * 0.1 : 0), desat: clamp((100 - b.blood) / 70, 0, 0.8) + (p.alive ? 0 : 0.6),
+    virus: clamp(b.virus / 140, 0, 0.6), blur: mods.blur, aberr: G.fx.hurt * 1.2 + (b.panic > 70 ? 0.3 : 0), grain: b.panic / 1500, flash: G.fx.flash,
+  };
+  renderWorld(now, fxs);
+  if (scene === 'play' || scene === 'pause') { updateHUD(rdt); UI.mapT -= rdt; if (UI.mapT <= 0) { UI.mapT = 0.25; drawMap($('minimap'), false); } }
+  if (scene === 'play') updateOverlay(rdt); else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  if (SND.ready) updateSound(rdt, { x: menu ? GFX.camTarget.x : p.x, z: menu ? GFX.camTarget.z : p.z, angle: GFX.camAngle, indoors: !menu && p.indoors, rain: G.wx.rain, wind: G.wx.wind, danger: menu ? 0.3 : clamp(G.ents.filter(e => hostile(e) && e.ai === 'chase' && dist(e.x, e.z, p.x, p.z) < 25).length / 4, 0, 1), night: GFX.night, dayBefore: G.time < 30 && G.opts.prep, panic: b.panic, radio: p.radioOn, safe: !menu && p.indoors && !G.ents.some(e => hostile(e) && dist(e.x, e.z, p.x, p.z) < 15), time: now, talkSrc: canHear() === 'tv' ? world.tvs.find(t => t.on && t.house === (p.house && p.house.id)) : null });
+  fpsN++; if (now - fpsT > 1) { $('fps').textContent = fpsN + ' FPS'; fpsN = 0; fpsT = now; }
+}
+let ghostMesh = null;
+function updateGhost() {
+  const t = G.buildMode && scene === 'play' ? G.buildTarget : null;
+  if (!t) { if (ghostMesh) ghostMesh.visible = false; return; }
+  if (!ghostMesh) { ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), MAT.ghostOk); GFX.scene.add(ghostMesh); }
+  const B = BUILDS[G.buildSel];
+  ghostMesh.visible = true; ghostMesh.material = t.ok ? MAT.ghostOk : MAT.ghostBad;
+  const y = floorY(t.x, t.z);
+  if (t.cell) { ghostMesh.scale.set(0.9, B.id === 'katil' ? 0.5 : 0.7, B.id === 'katil' ? 1.9 : 0.9); ghostMesh.position.set(t.x, y + 0.35, t.z + (B.id === 'katil' ? 0.45 : 0)); }
+  else if (B.on === 'window') { ghostMesh.scale.set(t.d === 'V' ? 0.2 : 1.1, 1.1, t.d === 'V' ? 1.1 : 0.2); ghostMesh.position.set(t.x, y + 1.45, t.z); }
+  else { const hh = B.id === 'pagar' ? 1.15 : 2.4; ghostMesh.scale.set(t.d === 'V' ? 0.2 : 1.04, hh, t.d === 'V' ? 1.04 : 0.2); ghostMesh.position.set(t.x, y + hh / 2, t.z); }
+}
+// creatures behind walls or in the dark are hidden; heard ones show as arrows (ui.js)
+let visT = 0;
+function updateVisibility(menu) {
+  visT -= 1 / 60; if (visT > 0) return; visT = 0.1;
+  const p = G.player;
+  const dark = GFX.darkness;
+  for (const e of G.ents) {
+    let v = true;
+    if (!menu && p.alive) {
+      const d = dist(e.x, e.z, p.x, p.z);
+      if (d > 3) {
+        if (!losClear(p.x, p.z, e.x, e.z, true)) v = false;
+        else if (d > 40 * (1 - G.wx.fog * 0.55)) v = false;
+        else if (dark > 0.55) {
+          let lit = d < 6;
+          if (!lit && p.flash) { const a = Math.atan2(e.x - p.x, e.z - p.z); lit = Math.abs(wrapA(a - p.rot)) < 0.5 && d < tune.sight_flashlight + 4; }
+          if (!lit && G.power) lit = world.lamps.some(l => l.lit && dist(l.x, l.z, e.x, e.z) < 6);
+          if (!lit) lit = world.fires.some(f => f.lit !== false && dist(f.x, f.z, e.x, e.z) < 7);
+          if (!lit) { const ci = cellOf(e.x), cj = cellOf(e.z); const hi = inGrid(ci, cj) ? world.cellHouse[ci * N + cj] : 0; lit = hi && world.houses[hi - 1].isLit; }
+          v = lit;
+        }
+      }
+      // inside another house: its roof covers it
+      if (v) { const ci = cellOf(e.x), cj = cellOf(e.z); const hi = inGrid(ci, cj) ? world.cellHouse[ci * N + cj] : 0; if (hi && world.houses[hi - 1] !== p.house) v = false; }
+    }
+    e.fig.root.visible = v;
+    if (v && e.alive && !menu) G.seen.set(e.id, { x: e.x, zz: e.z, t: G.clock, z: isZombie(e), a: e.hostile && !isZombie(e) });
+  }
+  for (const [id, s] of G.seen) if (G.clock - s.t > 60) G.seen.delete(id);
+}
+
+// ---- The figures scene: every creature side by side, its name under it -------------------
+let FIG = null;
+function drawFigures() {
+  if (!FIG) {
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x1a1e22);
+    sc.add(new THREE.HemisphereLight(0xbfd8ff, 0x403830, 1.2)); const dl = new THREE.DirectionalLight(0xfff0d8, 2.4); dl.position.set(4, 8, 6); sc.add(dl);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), new THREE.MeshStandardMaterial({ color: 0x4a5a34, flatShading: true })); ground.rotation.x = -Math.PI / 2; sc.add(ground);
+    seed = 7;
+    const list = [
+      ['Pemain', makeHuman({ kind: 'player', skin: 0xd8a070, shirt: 0x3f5a3a, pants: 0x2a3550, hair: 0x1a1410, sleeves: true })],
+      ['Penduduk', makeHuman({ kind: 'npc', skin: 0xc68c5e, shirt: 0xb33a2e, pants: 0x3a3a3a, hair: 0x1a1410, female: false })],
+      ['Penduduk', makeHuman({ kind: 'npc', skin: 0xf0c8a0, shirt: 0x2e7a8a, pants: 0x5a4a3a, hair: 0x5a3a1a, female: true, scarf: 0xc98a2a })],
+      ['Walker', makeHuman({ kind: 'walker', shirt: 0x5a4a6a, pants: 0x2a3a5a, hair: 0x3a2a1a, level: 2 })],
+      ['Runner', makeHuman({ kind: 'runner', shirt: 0x8a3a3a, pants: 0x1f2a3a, hair: 0x1a1410, level: 3 })],
+      ['Bloater', makeHuman({ kind: 'bloater', shirt: 0x6a6a5a, pants: 0x3a3a3a, hair: 0x2a1a10, level: 4 })],
+      ['Tikus', makeRat(false)], ['Tikus Dijangkiti', makeRat(true)],
+      ['Anjing', makeDog(false, 0x8a6a3a)], ['Anjing Dijangkiti', makeDog(true, 0x3a2a1a)],
+    ];
+    const anims = ['idle', 'idle', 'idle', 'walk', 'walk', 'walk', 'walk', 'walk', 'walk', 'walk'];
+    FIG = { sc, list: [], cam: new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 100) };
+    list.forEach(([name, f], k) => {
+      const x = (k - (list.length - 1) / 2) * 1.35; f.root.position.set(x, 0, 0);
+      if (f.kind === 'rat') f.root.scale.setScalar(2.2);
+      f.root.rotation.y = 0.35; sc.add(f.root); FIG.list.push({ name, f, x, mode: anims[k] });
+    });
+    FIG.cam.position.set(0, 3.2, 17); FIG.cam.lookAt(0, 0.7, 0);
+    const lab = $('figlabels'); lab.innerHTML = '<h3>SEHARI SEBELUM · WATAK</h3>';
+    for (const o of FIG.list) { o.el = h('div', '', o.name); lab.appendChild(o.el); }
+    lab.style.display = 'block';
+  }
+  const r = GFX.r; r.setRenderTarget(null);
+  FIG.cam.aspect = innerWidth / innerHeight; FIG.cam.updateProjectionMatrix();
+  for (const o of FIG.list) { animateFigure(o.f, STEP, { speed: o.mode === 'walk' ? 1.0 : 0, mode: o.mode }); const p = new THREE.Vector3(o.x, -0.15, 0.6).project(FIG.cam); o.el.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; o.el.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; }
+  r.render(FIG.sc, FIG.cam);
+}
+
+// ---- Mouse --------------------------------------------------------------------------------
+const viewCv = document.getElementById('view');
+addEventListener('pointermove', e => { INPUT.mx = e.clientX; INPUT.my = e.clientY; INPUT.moved = true; });
+viewCv.addEventListener('pointerdown', e => { INPUT.mouse[e.button] = true; INPUT.clickUsed = false; });
+addEventListener('pointerup', e => { INPUT.mouse[e.button] = false; INPUT.clickUsed = false; });
+viewCv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => { if (!e.target.closest || !e.target.closest('.window')) INPUT.wheel += e.deltaY; }, { passive: true });
+
+// ---- Loop: fixed step, frame time clamped, frames capped by the FPS setting ---------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  if (audio && !SND.ready) initSound();
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1, lastFrame = 0;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  let n = 0;
+  while (acc >= STEP && n < 8) { step(); acc -= STEP; n++; }
+  if (n >= 8) acc = 0;
+  ALPHA = acc / STEP;
+  const cap = SETTINGS.fps || 0;
+  if (!cap || now - lastFrame >= 1 / cap - 0.004) { lastFrame = now; drawFrame(); }
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+// ---- Boot ---------------------------------------------------------------------------------
+reset();
+initGfx(); initFx(GFX.scene); initUI();
+const want = params.get('scene') || 'title';
+if (want === 'figures') { scene = 'figures'; G = { player: { body: newBody() } }; }
+else { toMenu(); if (want === 'play') startGame(menuOpts()); else scene = want in scenes ? want : 'title'; syncScreens(); }
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
