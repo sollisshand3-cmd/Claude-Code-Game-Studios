@@ -28,6 +28,9 @@ Seperti zomboid tetapi lebih kompleks.
 
 After play: Main dalam artifak awak
 After play: Kawalan untuk telefon
+After play: Perbaiki bug dan cipta khas godot tetapi kemas dan cantik. Map besar, lebih banyak jenis Zombie, ragdoll, interaksi pada kereta dan jendela.jenis terrain dan bangunan. Kawasan pekan,bandar dan peta dunia..
+After play: 3. (Tersekat) · 4a (satu dunia besar bersambung)
+After play: (Dan perkemas UI, quality of life, update sfx,music,ambient)
 
 **Pitch:** Satu hari biasa di pekan kecil sebelum virus dari makmal merebak melalui tikus ke haiwan dan manusia — guna hari itu untuk mengumpul dan membina kubu, kemudian bertahan dengan satu nyawa dalam dunia yang makin dijangkiti.
 
@@ -80,6 +83,15 @@ Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tiku
 - [x] Kawalan sentuh telefon/tablet: joystick, butang serang auto-acu, butang kekunci lain, bina dengan ketik, cubit zum
 - [x] Tetapan grafik: resolusi (skala render), bayang, tekstur, kualiti Low–Ultra, had 30/60 FPS, pantulan air
 
+- [x] Godot: satu dunia besar bersambung (~1.5 km): Pekan Lembah, Bandar (apartmen, hospital, balai polis, pasar raya, sekolah, gudang), ladang, hutan, paya, makmal, lebuh raya; skrin peta dunia dengan penanda
+- [x] Godot: jenis terrain (rumput, tanah, pasir, lumpur, batu, asfalt, ladang) dan jenis bangunan
+- [x] Godot: pemain dan zombie tanpa tersekat (CharacterBody3D, navmesh, pembetulan automatik)
+- [ ] Godot: 8 jenis zombie: walker, runner, crawler, brute, screamer, bloater, berperisai, haiwan dijangkiti
+- [x] Godot: ragdoll fizik dan anggota terputus
+- [ ] Godot: kereta (masuk, pandu, lampu, hon, minyak, bonet, penggera, langgar, rosak)
+- [x] Godot: tingkap (buka/tutup, pecah, panjat, papan, langsir)
+- [ ] Godot: UI kemas, kemudahan (menu klik kanan, pisah timbunan, simpan automatik, penanda peta), bunyi, muzik dan ambien ikut ketegangan
+
 ## Your systems
 - day & night cycle · in the slice
 - weather · in the slice
@@ -99,6 +111,10 @@ Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tiku
 - berita amaran (a) · in the slice
 - jangkitan organ (b) · in the slice
 - bau & bunyi (c) · in the slice
+- peta dunia besar: pekan, bandar, kawasan lain · in the slice
+- kereta · in the slice
+- ragdoll · in the slice
+- muzik & ambien · in the slice
 
 ## Keep
 -
@@ -116,11 +132,11 @@ Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tiku
 - Inventori grid puzzle: change it after play
 
 ## Build order
-1. Slice: pekan dengan terrain, kamera isometrik, pemain bergerak, siang-malam, hari 1 berita, hari 2 penyebaran virus, zombie memburu ikut bunyi/bau, pertempuran, mati = tamat
-2. Inventori, badan & organ, item dan crafting — disambung ke pertempuran dan kecederaan
-3. Building snap-grid, unggun api, katil
-4. Cuaca, air memantul, kesan visual dan gore
-5. Menu, tetapan dunia dan mod, tetapan grafik, simpan & muat
+Web prototype (prototypes/sehari-sebelum) dibina dahulu dan dimainkan. Versi Godot 4.7.2 (GDScript + C#) dibina dalam pusingan, setiap satu diuji oleh pemain:
+1. Asas Godot: dunia besar semua kawasan, terrain, bangunan, pemain tanpa tersekat, kamera isometrik, siang-malam, cuaca, walker dan runner, ragdoll, tingkap, menu dan tetapan grafik
+2. Kereta, enam jenis zombie lagi, penyebaran virus penuh dengan NPC, berita TV/radio
+3. Inventori, badan & organ, kraf, binaan, simpan & muat
+4. UI kemas, kemudahan, bunyi, muzik dan ambien, eksport PC dan Android (kawalan sentuh)
 
 ---
 **Kill condition:** jika hari 1 terasa kosong dan membosankan walaupun selepas dua pusingan tuning
