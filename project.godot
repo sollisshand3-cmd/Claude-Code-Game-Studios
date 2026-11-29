@@ -1,0 +1,23 @@
+; Engine configuration file.
+; Created by /setup-engine for Godot 4.7.2 (GDScript + C#).
+; run/main_scene is set once the first scene exists (/dev-story or the build).
+
+config_version=5
+
+[application]
+
+config/name="Sehari Sebelum"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="SehariSebelum"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
