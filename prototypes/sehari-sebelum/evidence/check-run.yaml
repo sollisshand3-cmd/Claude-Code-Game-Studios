@@ -1,0 +1,221 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-11-29 02:59:00"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/night.png"
+    item: "Look: low-poly bersudut dengan kesan visual kaya — senja jingga-ungu, malam biru gelap dengan kolam cahaya lampu jalan kuning berkelip, kabus tanah, hujan dengan percikan dan lopak, air yang memantul (water mirror). Gore: percikan darah, kesan darah kekal di tanah, anggota zombie terputus. Palet: rumput hijau zaitun, asfalt kelabu, rumah pastel pudar, darah merah gelap, hijau toksik untuk virus. Signature detail: lampu makmal hijau di bukit utara, kelihatan dari mana-mana dalam pekan. Every figure drawn, no emoji, no plain circles: figura low-poly bersendi."
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: Project Zomboid (kamera isometrik, inventori, pekan yang boleh dirompak, satu nyawa), Valheim (low-poly dengan cahaya volumetrik dan cuaca)."
+  - id: L3
+    result: pass
+    evidence: "js/gfx.js"
+    item: "View: 3D · Camera: isometrik ~45°, zoom, putar 90°, ikut pemain."
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Pekan low-poly dijana: rumah boleh dimasuki, kedai, stesen minyak, makmal di bukit, sungai/tasik memantul, pokok, bukit, terrain semula jadi"
+  - id: F2
+    result: pass
+    evidence: "evidence/night.png"
+    item: "Kitaran siang-malam dengan jam, dan cuaca (cerah, mendung, hujan, ribut petir, kabus)"
+  - id: F3
+    result: pass
+    evidence: "js/data.js"
+    item: "Hari 1: berita TV/radio makin teruk, tikus dan haiwan dijangkiti, NPC hidup dengan rutin"
+  - id: F4
+    result: pass
+    evidence: "js/sim.js"
+    item: "Penyebaran virus logik: makmal → tikus → haiwan → manusia, NPC berubah, peta jangkitan"
+  - id: F5
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "4 enemy kinds, each attacking differently: walker (lambat, ikut bunyi), runner (laju, malam hari 2+), tikus/anjing dijangkiti (laju, gigitan kecil), bloater (meletup, sebar virus); memori ikut tahap virus"
+  - id: F6
+    result: pass
+    evidence: "js/entities.js"
+    item: "Bau & bunyi: tembakan, lari, darah, hujan, api mengubah jarak zombie mengesan"
+  - id: F7
+    result: pass
+    evidence: "js/player.js"
+    item: "Pertempuran jarak dekat dan senjata api (kayu besbol, kapak, pisau, paip, parang, pistol, senapang patah) dan banyak item, dengan gore"
+  - id: F8
+    result: pass
+    evidence: "js/player.js"
+    item: "Inventori: beg dengan had berat, ikon item dilukis, peralatan dipakai"
+  - id: F9
+    result: pass
+    evidence: "js/body.js"
+    item: "Badan & organ: kepala, badan, lengan, kaki (cedera, berdarah, patah); organ (jantung, paru-paru, hati, perut, otak); jangkitan merebak, antibiotik melambatkan"
+  - id: F10
+    result: pass
+    evidence: "js/player.js"
+    item: "Building: dinding, papan tingkap, pintu, pagar, unggun api, katil, tong air dengan ghost snap-grid; crafting dengan resipi yang menunjukkan bahan kurang"
+  - id: F11
+    result: pass
+    evidence: "evidence/wabak.png"
+    item: "Menu utama, Dunia Baharu dengan tetapan dunia, mod (Survival / Sandbox / Mudah), jeda, simpan & muat"
+  - id: F12
+    result: pass
+    evidence: "js/ui.js"
+    item: "Tetapan grafik: resolusi (skala render), bayang, tekstur, kualiti Low–Ultra, had 30/60 FPS, pantulan air"
+  - id: S1
+    result: pass
+    evidence: "evidence/night.png"
+    item: "day & night cycle · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/menu.png"
+    item: "weather · in the slice"
+  - id: S3
+    result: pass
+    evidence: "js/player.js"
+    item: "building (base, rumah) · in the slice"
+  - id: S4
+    result: pass
+    evidence: "js/data.js"
+    item: "crafting · in the slice"
+  - id: S5
+    result: pass
+    evidence: "evidence/menu.png"
+    item: "game menu · in the slice"
+  - id: S6
+    result: pass
+    evidence: "js/sim.js"
+    item: "game mode · thin stand-in *(guessed)*"
+  - id: S7
+    result: pass
+    evidence: "js/ui.js"
+    item: "graphics settings: resolution, shadow, texture, quality, 30–60fps, water mirror · in the slice"
+  - id: S8
+    result: pass
+    evidence: "js/player.js"
+    item: "inventory: beg · in the slice"
+  - id: S9
+    result: pass
+    evidence: "js/body.js"
+    item: "body & organ info, patah/cedera seluruh badan · in the slice"
+  - id: S10
+    result: pass
+    evidence: "js/world.js"
+    item: "natural terrain · in the slice"
+  - id: S11
+    result: pass
+    evidence: "js/ui.js"
+    item: "world creation options · in the slice"
+  - id: S12
+    result: pass
+    evidence: "js/sim.js"
+    item: "virus spread lab → tikus → haiwan → manusia · in the slice"
+  - id: S13
+    result: pass
+    evidence: "js/entities.js"
+    item: "NPC yang masih hidup · thin stand-in *(guessed)*"
+  - id: S14
+    result: pass
+    evidence: "js/entities.js"
+    item: "zombie memory ikut tahap virus · in the slice"
+  - id: S15
+    result: pass
+    evidence: "js/fx.js"
+    item: "gore & visual effects · in the slice"
+  - id: S16
+    result: pass
+    evidence: "js/data.js"
+    item: "berita amaran (a) · in the slice"
+  - id: S17
+    result: pass
+    evidence: "js/body.js"
+    item: "jangkitan organ (b) · in the slice"
+  - id: S18
+    result: pass
+    evidence: "js/entities.js"
+    item: "bau & bunyi (c) · in the slice"
+  - id: M1
+    result: pass
+    evidence: "evidence/menu.png"
+    item: "Menu utama di atas pemandangan pekan yang bergerak perlahan → **Dunia Baharu**: pemain ubah tetapan (mod, kelajuan virus, jumlah NPC, cuaca)."
+  - id: M2
+    result: not_run
+    mark: not assessed
+    why: "(js/audio.js:153) Day 1 starts 07:00 at home in morning light (evidence/play.png); bird song is a sound the check cannot hear"
+    evidence: "js/audio.js"
+    item: "Hari 1 bermula 7:00 pagi di rumah sendiri, matahari pagi, burung berkicau."
+  - id: M3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "TV menyiarkan \"kebocoran kecil di makmal BioGen\"."
+  - id: M4
+    result: pass
+    evidence: "js/sim.js"
+    item: "Di luar jiran menyapu laman; tikus mati bertompok hijau di tepi jalan."
+  - id: M5
+    result: pass
+    evidence: "js/sim.js"
+    item: "Pemain ambil papan dan kayu di bangsal (E), buka beg (Tab) dan lihat badan yang sihat, kemudian paku papan pertama pada tingkap (B)."
+  - id: M6
+    result: pass
+    evidence: "js/data.js"
+    item: "Radio berbunyi: \"...penduduk dinasihatkan kekal di dalam rumah...\""
+  - id: M7
+    result: pass
+    evidence: "evidence/play.png"
+    item: "— jam mula berdetik."
+  - id: C1
+    result: pass
+    evidence: "js/sim.js"
+    item: "Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tikus dan anjing dijangkiti mula menggigit menjelang senja."
+  - id: C2
+    result: pass
+    evidence: "js/entities.js"
+    item: "Hari 2 pagi NPC pertama berubah dan virus merebak dari rumah ke rumah; zombie lambat memburu ikut bunyi dan bau; malam hari 2 runner muncul."
+  - id: C3
+    result: pass
+    evidence: "js/entities.js"
+    item: "Zombie tahap virus lebih tinggi ingat tempat terakhir mereka nampak pemain."
+  - id: C4
+    result: pass
+    evidence: "js/body.js"
+    item: "Kecederaan bermakna: kaki patah = terhincut, lengan cedera = serangan lemah, gigitan menjangkiti organ dari semasa ke semasa."
+  - id: C5
+    result: pass
+    evidence: "js/ui.js"
+    item: "Mati = tamat, dengan skrin \"Anda bertahan X hari\" dan punca kematian."
+measures:
+  - id: step-time
+    value: 204.500
+    unit: ms
+    by: browser
+    detail: "mean 1.010 ms, slowest 204.500 ms, 354 steps"

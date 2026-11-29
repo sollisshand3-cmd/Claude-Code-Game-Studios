@@ -1,0 +1,15 @@
+isometrik camera	Orthographic camera at ~38 degrees elevation, 45-degree yaw, rotate 90 degrees with Z/X, zoom on the wheel	evidence/play.png
+zomboid	Reference only: isometric town to loot, one life, inventory and body panel; own look (low-poly 3D), own systems (day before, organ virus, memory by level)	evidence/play.png
+Day & night cycle	Light keys over 24 game hours: dawn, noon, dusk, night with lit windows and street-lamp pools	evidence/play.png
+weather	Cerah, mendung, hujan, ribut petir (lightning, thunder), kabus; rain streaks, splashes, wet roads, puddles	evidence/play.png
+Game menu	Main menu over a living rainy town, world creation, settings, controls, pause, end screen	evidence/play.png
+Vibe, atmosfera, grafik yang berkualiti	ACES tone mapping, shadows, post pass (vignette, grain, desaturation by blood loss, green tint by virus), fog, lamp pools, drone and heartbeat audio	evidence/play.png
+game mode	Survival, Mudah, Wabak (no prep day), Sandbox (all world options)	evidence/play.png
+resolution,shadow,texture, quality	Settings screen: Kualiti preset, Resolusi, Skala render, Bayang, Tekstur, Rumput, Kesan pasca	evidence/play.png
+30-60fps	Had FPS setting: 30, 60, tanpa had	evidence/play.png
+water mirror	Planar reflection render of the scene into the river and lake shader (Pantulan air setting)	evidence/play.png
+Inventory(beg	Weight-limited bag with drawn item icons, equipment slots, container looting	evidence/play.png
+info gambaran diri(tubuh badan,organ)	Body tab: six body parts with wounds, fractures, bandages; five organs the virus climbs	evidence/play.png
+Terrain yang semula jadi dan cantik	Noise hills, river with a bridge, lake, reeds, forests of pine and oak, dead trees near the lab, wind-swayed grass and flowers	evidence/play.png
+low poly	Flat-shaded low-poly meshes for terrain, houses, trees and every jointed figure	evidence/figures.png
+visual effect,gore	Blood bursts, blood decals that pool, severed heads and arms as gibs, bloater explosions with virus gas, molotov fire	evidence/play.png

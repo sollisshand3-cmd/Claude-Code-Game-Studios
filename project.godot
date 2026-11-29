@@ -1,0 +1,38 @@
+; Engine configuration file.
+; Created by /setup-engine for Godot 4.7.2 (GDScript + C#).
+
+config_version=5
+
+[application]
+
+config/name="Sehari Sebelum"
+run/main_scene="res://src/main/main.tscn"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="SehariSebelum"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+
+[autoload]
+
+Tune="*res://src/core/tune.gd"
+Settings="*res://src/core/settings.gd"
+Game="*res://src/core/game.gd"
+Sound="*res://src/audio/sound.gd"
+Fx="*res://src/fx/fx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"

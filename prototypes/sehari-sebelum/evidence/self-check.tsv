@@ -1,0 +1,87 @@
+time	2026-11-29 02:59:00
+keep	lines	0	pinned	0
+briefword	low poly	shown	evidence/figures.png
+checklist	L1	pass	evidence/night.png	Look: low-poly bersudut dengan kesan visual kaya — senja jingga-ungu, malam biru gelap dengan kolam cahaya lampu jalan kuning berkelip, kabus tanah, hujan dengan percikan dan lopak, air yang memantul (water mirror). Gore: percikan darah, kesan darah kekal di tanah, anggota zombie terputus. Palet: rumput hijau zaitun, asfalt kelabu, rumah pastel pudar, darah merah gelap, hijau toksik untuk virus. Signature detail: lampu makmal hijau di bukit utara, kelihatan dari mana-mana dalam pekan. Every figure drawn, no emoji, no plain circles: figura low-poly bersendi.	Low-poly flat-shaded town; night is blue-dark with lit yellow windows and street-lamp pools; menu shows dusk rain (evidence/menu.png); lab beacon green glow js/world.js:869; gore js/fx.js:98
+checklist	L2	pass	evidence/play.png	References: Project Zomboid (kamera isometrik, inventori, pekan yang boleh dirompak, satu nyawa), Valheim (low-poly dengan cahaya volumetrik dan cuaca).	Isometric town to loot, inventory and body panel, one life (js/sim.js:222); low-poly with weather and volumetric-style lamp pools; no Zomboid art or UI
+checklist	L3	noevidence	js/gfx.js:275	View: 3D · Camera: isometrik ~45°, zoom, putar 90°, ikut pemain.	Orthographic iso camera ~38 deg, follows the player, wheel zoom, Z/X rotate 90 deg; seen in evidence/play.png
+checklist	F1	pass	evidence/play.png	Pekan low-poly dijana: rumah boleh dimasuki, kedai, stesen minyak, makmal di bukit, sungai/tasik memantul, pokok, bukit, terrain semula jadi	Generated town with enterable houses (walls drop when inside), shops, police, gas station js/world.js:539, lab js/world.js:869, river+lake+bridge js/world.js:333, trees js/world.js:922, hills js/world.js:29
+checklist	F2	pass	evidence/night.png	Kitaran siang-malam dengan jam, dan cuaca (cerah, mendung, hujan, ribut petir, kabus)	24h light keys js/gfx.js:312; weather cerah/mendung/hujan/ribut/kabus with lightning js/sim.js:240; rain in evidence/menu.png
+checklist	F3	noevidence	js/data.js:141	Hari 1: berita TV/radio makin teruk, tikus dan haiwan dijangkiti, NPC hidup dengan rutin	TV/radio bulletins escalate by hour (evidence/play.png shows the first); infected rats spread from the lab js/entities.js:436; NPC day routine js/entities.js:499
+checklist	F4	noevidence	js/sim.js:374	Penyebaran virus logik: makmal → tikus → haiwan → manusia, NPC berubah, peta jangkitan	Lab drains release rat waves, rats bite rats/dogs/people js/entities.js:47, people turn from day 2 js/entities.js:62, map tab infection heat js/ui.js:304
+checklist	F5	pass	evidence/figures.png	4 enemy kinds, each attacking differently: walker (lambat, ikut bunyi), runner (laju, malam hari 2+), tikus/anjing dijangkiti (laju, gigitan kecil), bloater (meletup, sebar virus); memori ikut tahap virus	Walker, runner (night 2+), infected rat and dog, bloater that bursts js/entities.js:227; each its own outline
+checklist	F6	noevidence	js/entities.js:71	Bau & bunyi: tembakan, lari, darah, hujan, api mengubah jarak zombie mengesan	Noise events by walk/run/sneak/melee/guns/glass/building, dampened by rain; scent by blood, rain and wind direction js/entities.js:76
+checklist	F7	noevidence	js/player.js:176	Pertempuran jarak dekat dan senjata api (kayu besbol, kapak, pisau, paip, parang, pistol, senapang patah) dan banyak item, dengan gore	Melee with arcs, knockdown, stomp, sneak bonus, dismemberment; guns js/player.js:226; 60+ items js/data.js:9
+checklist	F8	noevidence	js/player.js:33	Inventori: beg dengan had berat, ikon item dilukis, peralatan dipakai	Weight-limited bag, drawn icons js/icons.js:8, equipment slots, container looting js/ui.js:217
+checklist	F9	noevidence	js/body.js:27	Badan & organ: kepala, badan, lengan, kaki (cedera, berdarah, patah); organ (jantung, paru-paru, hati, perut, otak); jangkitan merebak, antibiotik melambatkan	Six parts with scratch/laceration/bite/fracture/burn/glass, bleeding, five organs the virus climbs js/body.js:13, drawn body js/ui.js:168
+checklist	F10	noevidence	js/player.js:406	Building: dinding, papan tingkap, pintu, pagar, unggun api, katil, tong air dengan ghost snap-grid; crafting dengan resipi yang menunjukkan bahan kurang	Snap-to-edge/cell ghost, walls, boards, doors, fences, campfire, bed, rain barrel, chest js/player.js:453; recipes show what is missing js/ui.js:217
+checklist	F11	pass	evidence/wabak.png	Menu utama, Dunia Baharu dengan tetapan dunia, mod (Survival / Sandbox / Mudah), jeda, simpan & muat	Main menu, world creation js/ui.js:421, four modes js/sim.js:8, pause with save js/ui.js:456, save/load js/sim.js:457
+checklist	F12	noevidence	js/ui.js:438	Tetapan grafik: resolusi (skala render), bayang, tekstur, kualiti Low–Ultra, had 30/60 FPS, pantulan air	Settings: quality preset, resolution, render scale, shadows, textures, grass, FPS cap 30/60/none, water mirror, post effects, applied live js/gfx.js:257
+checklist	S1	pass	evidence/night.png	day & night cycle · in the slice	Day-night cycle on the game clock js/gfx.js:312
+checklist	S2	pass	evidence/menu.png	weather · in the slice	Weather states and transitions js/sim.js:253
+checklist	S3	noevidence	js/player.js:453	building (base, rumah) · in the slice	Building walls, doors, fences, window boards and cell builds
+checklist	S4	noevidence	js/data.js:113	crafting · in the slice	11 recipes incl. bandage, splint, molotov, spear, cooking, sound trap; crafted via js/player.js:395
+checklist	S5	pass	evidence/menu.png	game menu · in the slice	Main menu, create, settings, controls, pause, end screen
+checklist	S6	noevidence	js/sim.js:8	game mode · thin stand-in *(guessed)*	Thin stand-in: Survival / Mudah / Wabak / Sandbox presets of the world options
+checklist	S7	noevidence	js/ui.js:438	graphics settings: resolution, shadow, texture, quality, 30–60fps, water mirror · in the slice	All named graphics settings present
+checklist	S8	noevidence	js/player.js:33	inventory: beg · in the slice	Bag with capacity from equipped bag
+checklist	S9	noevidence	js/body.js:61	body & organ info, patah/cedera seluruh badan · in the slice	Fractures slow and limp, arm injury weakens attacks, head injury blurs; organs damaged by virus/hunger/thirst/cold
+checklist	S10	noevidence	js/world.js:29	natural terrain · in the slice	Noise terrain, river, lake, reeds, forests, grass with wind sway js/world.js:963
+checklist	S11	noevidence	js/ui.js:421	world creation options · in the slice	Seed, virus speed, population, loot, weather, day length, power/water cut-off, zombie memory, outside groups, needs, prep day
+checklist	S12	noevidence	js/sim.js:374	virus spread lab → tikus → haiwan → manusia · in the slice	Lab -> rats (leash grows by the hour) -> dogs -> people -> turned people bite others; corpses of the bitten rise js/entities.js:205
+checklist	S13	noevidence	js/entities.js:499	NPC yang masih hidup · thin stand-in *(guessed)*	Thin stand-in: NPCs with homes, day-1 errands and sweeping, talk, cough when infected, flee and hide, some fight back
+checklist	S14	noevidence	js/entities.js:102	zombie memory ikut tahap virus · in the slice	Memory seconds = virus level x memory_per_level; level climbs with hours since turning; level 4+ remember your base js/entities.js:383
+checklist	S15	noevidence	js/fx.js:98	gore & visual effects · in the slice	Blood bursts, pooling decals, gibs from severed heads/arms js/figures.js:233, bloater explosion gas
+checklist	S16	noevidence	js/data.js:141	berita amaran (a) · in the slice	23 bulletins over days, with infected % filled in; TV needs power, radio item works after
+checklist	S17	noevidence	js/body.js:13	jangkitan organ (b) · in the slice	Virus climbs liver -> lungs -> heart -> brain; antibiotics slow it; serum from the lab cures
+checklist	S18	noevidence	js/entities.js:142	bau & bunyi (c) · in the slice	Zombies hear noise events and smell the player, rain dampens both
+checklist	M1	pass	evidence/menu.png	Menu utama di atas pemandangan pekan yang bergerak perlahan → **Dunia Baharu**: pemain ubah tetapan (mod, kelajuan virus, jumlah NPC, cuaca).	Menu over a moving town; Dunia Baharu opens world options js/ui.js:421
+checklist	M2	not_assessed	js/audio.js:153	Hari 1 bermula 7:00 pagi di rumah sendiri, matahari pagi, burung berkicau.	Day 1 starts 07:00 at home in morning light (evidence/play.png); bird song is a sound the check cannot hear
+checklist	M3	pass	evidence/play.png	TV menyiarkan "kebocoran kecil di makmal BioGen".	TV bulletin about the BioGen leak shows on start
+checklist	M4	noevidence	js/sim.js:85	Di luar jiran menyapu laman; tikus mati bertompok hijau di tepi jalan.	Dead green-spotted rats placed on the street outside home; neighbours sweep yards js/entities.js:558 (not caught in a shot)
+checklist	M5	noevidence	js/sim.js:442	Pemain ambil papan dan kayu di bangsal (E), buka beg (Tab) dan lihat badan yang sihat, kemudian paku papan pertama pada tingkap (B).	Shed holds hammer, planks, nails; Tab opens bag/body; B builds window boards; objectives and hints teach it (evidence/play.png)
+checklist	M6	noevidence	js/data.js:141	Radio berbunyi: "...penduduk dinasihatkan kekal di dalam rumah..."	Radio bulletin at 07:30: residents near Bukit Lembah advised to stay indoors
+checklist	M7	pass	evidence/play.png	— jam mula berdetik.	Clock runs on the HUD; objectives say be ready before night
+checklist	C1	noevidence	js/sim.js:374	Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tikus dan anjing dijangkiti mula menggigit menjelang senja.	Day 1 is calm, needs fall by the hour js/body.js:86, rats spread out over the day and dogs are infected by 16:30
+checklist	C2	noevidence	js/entities.js:47	Hari 2 pagi NPC pertama berubah dan virus merebak dari rumah ke rumah; zombie lambat memburu ikut bunyi dan bau; malam hari 2 runner muncul.	People bitten on day 1 turn from day 2 06:00; zombies hunt by sound/smell; runners from hour 42 (night of day 2)
+checklist	C3	noevidence	js/entities.js:383	Zombie tahap virus lebih tinggi ingat tempat terakhir mereka nampak pemain.	Zombies at grudge level remember where they last saw you and return
+checklist	C4	noevidence	js/body.js:61	Kecederaan bermakna: kaki patah = terhincut, lengan cedera = serangan lemah, gigitan menjangkiti organ dari semasa ke semasa.	Broken leg = limp and slow, hurt arm = weak swing, bites infect organs over time
+checklist	C5	noevidence	js/ui.js:464	Mati = tamat, dengan skrin "Anda bertahan X hari" dan punca kematian.	One life: death removes the save and shows days survived, kills and cause
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/158.0.0.0
+saved	play	0	localstorage	sehari_settings
+console	play	1206	[.WebGL-0x157c003a0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	create
+scene	play	35	play
+measure	step-time	play	1.010	204.500	354
+lane	play	stop	5.9	3978
+console	play	0	[.WebGL-0x157c003a0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x157c003a0a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	html	25,23,93,49	31.5	7.66	inside	Hari 1
+text	play	html	99,23,159,49	31.5	11.80	inside	07:10
+text	play	html	25,49,153,66	31.5	7.66	inside	Cerah · Elektrik ada
+text	play	html	33,73,149,90	22.5	8.21	inside	HARI SEBELUM
+text	play	html	25,118,197,135	22.5	11.80	inside	Bersedia sebelum malam
+text	play	html	52,141,291,177	22.5	15.05	inside	Ambil penukul dan papan di bangsal belakang rumah
+text	play	html	52,181,302,217	22.5	15.05	inside	Paku papan pada 3 tingkap rumah (B) · 0/3
+text	play	html	52,222,283,258	22.5	15.05	inside	Kumpul 6 makanan atau minuman · 0/6
+text	play	html	52,263,269,299	22.5	15.05	inside	Cari ubat: pembalut, alkohol atau antibiotik
+text	play	html	52,304,154,321	22.5	15.05	inside	Pegang senjata
+text	play	html	52,326,260,343	22.5	15.05	inside	Bawa lampu suluh untuk malam
+text	play	html	1089,231,1243,248	22.5	15.05	inside	Pekan Lembah · tenang
+text	play	html	288,668,389,685	22.5	15.05	inside	Tangan kosong
+text	play	html	498,650,507,667	22.5	7.66	inside	1
+text	play	html	562,650,571,667	22.5	7.66	inside	2
+text	play	html	626,650,635,667	22.5	7.66	inside	3
+text	play	html	690,650,699,667	22.5	7.66	inside	4
+text	play	html	754,650,763,667	22.5	7.66	inside	5
+text	play	html	822,668,924,685	22.5	7.66	inside	Beban 0.0/8 kg
+text	play	html	362,22,551,39	22.5	8.74	inside	TV · BERITA NASIONAL
+text	play	html	362,41,856,80	22.5	15.51	inside	Kebocoran kecil dilaporkan di Makmal BioGen, Bukit Lembah. S
+text	play	html	27,446,285,482	22.5	15.33	inside	Hari 1, 07:00. Hari yang biasa di Pekan Lembah.
+text	play	html	336,101,741,120	22.5	15.05	inside	TV menyiarkan berita. Dengar dahulu, kemudian pergi ke
+text	play	html	741,101,940,120	22.5	15.05	inside	bangsal di belakang rumah
+screen	play	drawn
+shot	play	prototypes/sehari-sebelum/evidence/play.png
+responds	changed	98
