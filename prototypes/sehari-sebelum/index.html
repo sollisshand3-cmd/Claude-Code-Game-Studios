@@ -131,6 +131,34 @@
   #figlabels div { position: absolute; transform: translateX(-50%); font: 700 16px system-ui; color: #f2ecdc; text-shadow: 0 2px 4px #000; text-align: center; white-space: nowrap; }
   #figlabels h3 { position: absolute; left: 0; right: 0; top: 20px; text-align: center; margin: 0; font: 800 26px system-ui; letter-spacing: 3px; }
   @media (max-width: 900px) { #needs { display: none; } #log { width: 240px; } .modes { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { .cols { flex-direction: column; height: auto; } .col.eq, .col.detail, .organs, .legend.col { width: auto; } .mapwrap { flex-direction: column; } #bigmap { width: 100%; height: auto; } .ctl { grid-template-columns: 1fr; } }
+  /* ---- touch controls ---- */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+  #touch .tb { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; background: rgba(14,16,18,0.62); border: 1.5px solid rgba(232,226,212,0.28); color: var(--ink); border-radius: 50%; font: 700 14px system-ui, sans-serif; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #touch .tb.down { background: rgba(179,40,30,0.75); border-color: #ff8a7a; }
+  #touch .tb.on { background: rgba(232,200,58,0.35); border-color: var(--warn); }
+  #touch .big { width: 92px; height: 92px; font-size: 16px; background: rgba(179,40,30,0.55); }
+  #touch .big2 { width: 76px; height: 76px; } #touch .big2 b { font-size: 22px; } #touch .big2 span { font-size: 14px; max-width: 150px; white-space: nowrap; position: absolute; bottom: 82px; right: -10px; padding: 3px 8px; border-radius: 5px; background: rgba(0,0,0,0.7); }
+  #touch .big2.dim span { opacity: 0.6; } #touch .big2.dim { opacity: 0.6; }
+  #touch .mid { width: 62px; height: 62px; }
+  #touch .sm { width: 54px; height: 38px; border-radius: 8px; font-size: 14px; }
+  #t_stick { position: absolute; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: 140px; height: 140px; border-radius: 50%; background: rgba(14,16,18,0.35); border: 2px solid rgba(232,226,212,0.22); pointer-events: auto; touch-action: none; }
+  #t_knob { position: absolute; left: 42px; top: 42px; width: 56px; height: 56px; border-radius: 50%; background: rgba(232,226,212,0.55); border: 2px solid rgba(255,255,255,0.6); pointer-events: none; }
+  #t_actions { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 190px; height: 190px; }
+  #t_attack { position: absolute; right: 0; bottom: 0; } #t_shove { position: absolute; right: 104px; bottom: 6px; } #t_e { position: absolute; right: 8px; bottom: 104px; } #t_run { position: absolute; right: 106px; bottom: 86px; }
+  #t_build { position: absolute; right: max(214px, calc(env(safe-area-inset-right, 0px) + 200px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: none; gap: 8px; }
+  #t_build .tb { border-radius: 10px; width: 70px; }
+  #t_utils { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(6, 54px); gap: 5px; }
+  body.touch #needs, body.touch #prompt, body.touch #infect, body.touch #hotbar .slot.info, body.touch #hover { display: none !important; }
+  body.touch #bodymini { left: auto; right: max(140px, calc(env(safe-area-inset-right, 0px) + 136px)); top: 14px; bottom: auto; width: 64px; padding: 4px; }
+  body.touch #bodycv { width: 54px; height: 90px; } body.touch #meters .meter { display: none; }
+  body.touch #topright { width: 120px; } body.touch #minimap { width: 120px; height: 120px; } body.touch #infect { font-size: 14px; padding: 4px 6px; }
+  body.touch #topleft { width: 230px; } body.touch #clock .big { font-size: 18px; } body.touch #objectives { max-height: 34vh; overflow: hidden; font-size: 14px; padding: 6px 8px; }
+  body.touch #hotbar { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } body.touch #hotbar .slot.q { display: none; } body.touch #hotbar .slot { width: 44px; height: 44px; } body.touch #hotbar .slot img { width: 30px; height: 30px; } body.touch #hotbar .slot.weapon { width: 150px; height: 40px; }
+  body.touch #log { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); top: auto; width: 250px; } body.touch #news { max-width: 46vw; font-size: 14px; left: auto; right: max(270px, calc(env(safe-area-inset-right, 0px) + 270px)); transform: none; }
+  body.touch #actionbar { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); } body.touch #buildbar { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); max-width: 56vw; font-size: 14px; } body.touch #buildbar .row button { padding: 3px 6px; } body.touch #hint { display: none !important; }
+  @media (max-height: 560px) { body.touch #objectives { display: none !important; } body.touch #news { top: 8px; } }
+  @media (max-width: 700px) { body.touch #objectives { display: none !important; } body.touch #news { max-width: none; left: 10px; right: 140px; top: 120px; } body.touch #log { width: 200px; bottom: calc(372px + env(safe-area-inset-bottom, 0px)); } body.touch #t_utils { bottom: calc(238px + env(safe-area-inset-bottom, 0px)); } body.touch #hotbar { bottom: calc(328px + env(safe-area-inset-bottom, 0px)); } body.touch #buildbar, body.touch #actionbar { bottom: calc(372px + env(safe-area-inset-bottom, 0px)); max-width: 92vw; } #t_build { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 </head>
 <body>
@@ -213,6 +241,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 <script src="js/player.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/touch.js"></script>
 <script>
 'use strict';
 // ---- Scenes ------------------------------------------------------------------------------
@@ -330,6 +359,7 @@ function drawWorld(menu, paused) {
   };
   renderWorld(now, fxs);
   if (scene === 'play' || scene === 'pause') { updateHUD(rdt); UI.mapT -= rdt; if (UI.mapT <= 0) { UI.mapT = 0.25; drawMap($('minimap'), false); } }
+  syncTouch();
   if (scene === 'play') updateOverlay(rdt); else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
   if (SND.ready) updateSound(rdt, { x: menu ? GFX.camTarget.x : p.x, z: menu ? GFX.camTarget.z : p.z, angle: GFX.camAngle, indoors: !menu && p.indoors, rain: G.wx.rain, wind: G.wx.wind, danger: menu ? 0.3 : clamp(G.ents.filter(e => hostile(e) && e.ai === 'chase' && dist(e.x, e.z, p.x, p.z) < 25).length / 4, 0, 1), night: GFX.night, dayBefore: G.time < 30 && G.opts.prep, panic: b.panic, radio: p.radioOn, safe: !menu && p.indoors && !G.ents.some(e => hostile(e) && dist(e.x, e.z, p.x, p.z) < 15), time: now, talkSrc: canHear() === 'tv' ? world.tvs.find(t => t.on && t.house === (p.house && p.house.id)) : null });
   fpsN++; if (now - fpsT > 1) { $('fps').textContent = fpsN + ' FPS'; fpsN = 0; fpsT = now; }
@@ -415,9 +445,23 @@ function drawFigures() {
 
 // ---- Mouse --------------------------------------------------------------------------------
 const viewCv = document.getElementById('view');
-addEventListener('pointermove', e => { INPUT.mx = e.clientX; INPUT.my = e.clientY; INPUT.moved = true; });
-viewCv.addEventListener('pointerdown', e => { INPUT.mouse[e.button] = true; INPUT.clickUsed = false; });
-addEventListener('pointerup', e => { INPUT.mouse[e.button] = false; INPUT.clickUsed = false; });
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') { if (e.target === viewCv) touchPinch(e, 'move'); return; } // fingers never aim
+  INPUT.mx = e.clientX; INPUT.my = e.clientY; INPUT.moved = true;
+});
+viewCv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') { // a tap on the world: pinch, or place the build ghost there
+    enableTouch(); startAudio();
+    if (touchPinch(e, 'down')) return;
+    if (G && G.buildMode) { INPUT.mx = e.clientX; INPUT.my = e.clientY; }
+    return;
+  }
+  INPUT.mouse[e.button] = true; INPUT.clickUsed = false;
+});
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { touchPinch(e, 'up'); return; } INPUT.mouse[e.button] = false; INPUT.clickUsed = false; });
+addEventListener('pointercancel', e => { if (e.pointerType !== 'mouse') touchPinch(e, 'up'); });
+viewCv.style.touchAction = 'none';
+if (isTouchDevice() || params.get('touch') === '1') enableTouch();
 viewCv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (!e.target.closest || !e.target.closest('.window')) INPUT.wheel += e.deltaY; }, { passive: true });
 

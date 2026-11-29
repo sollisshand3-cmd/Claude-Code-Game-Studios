@@ -153,15 +153,21 @@ function playerStep(p, dt, hours) {
   if (down.has('KeyA') || down.has('ArrowLeft')) ix -= 1; if (down.has('KeyD') || down.has('ArrowRight')) ix += 1;
   const a = GFX.camAngle;
   let mx = ix * Math.cos(a) + iz * Math.sin(a), mz = -ix * Math.sin(a) + iz * Math.cos(a);
-  const ml = Math.hypot(mx, mz); if (ml > 0) { mx /= ml; mz /= ml; }
+  let ml = Math.hypot(mx, mz); if (ml > 0) { mx /= ml; mz /= ml; }
+  let analog = 1;
+  if (TOUCH.on && Math.hypot(TOUCH.stick.x, TOUCH.stick.y) > 0.18) { // the touch stick, screen-relative like the keys
+    const sx = TOUCH.stick.x, sy = TOUCH.stick.y; analog = Math.min(1, Math.hypot(sx, sy));
+    mx = sx * Math.cos(a) + sy * Math.sin(a); mz = -sx * Math.sin(a) + sy * Math.cos(a);
+    const l = Math.hypot(mx, mz); mx /= l; mz /= l; ml = 1;
+  }
   if (pressed('KeyQ')) { p.mode = p.mode === 'sneak' ? 'walk' : 'sneak'; logMsg(p.mode === 'sneak' ? 'Menyelinap: perlahan dan senyap.' : 'Berjalan biasa.', 'info'); }
-  const wantRun = down.has('ShiftLeft') || down.has('ShiftRight');
+  const wantRun = down.has('ShiftLeft') || down.has('ShiftRight') || TOUCH.run;
   const running = wantRun && ml > 0 && m.canRun && b.stamina > 3 && p.mode !== 'sneak';
   const w = invWeight(p), cap = invCap(p);
   const enc = w > cap * 1.5 ? 0.45 : w > cap ? 0.72 : 1;
   const grabbed = G.nearby(p.x, p.z, 1.5).filter(e => hostile(e) && !e.small && dist(e.x, e.z, p.x, p.z) < 1.2 && e.downT <= 0).length;
   const wade = isWater(p.x, p.z) ? 0.55 : 1;
-  let speed = (running ? tune.run_speed : p.mode === 'sneak' ? tune.sneak_speed : tune.walk_speed) * m.speed * enc * wade * (grabbed >= 2 ? 0.45 : 1) * (p.atkT > 0 ? 0.6 : 1);
+  let speed = (running ? tune.run_speed : p.mode === 'sneak' ? tune.sneak_speed : tune.walk_speed) * m.speed * enc * wade * (grabbed >= 2 ? 0.45 : 1) * (p.atkT > 0 ? 0.6 : 1) * (running ? 1 : Math.max(0.35, analog));
   if (G.action) { if (ml > 0 && !G.action.o.eat) cancelAction('Tindakan dibatalkan.'); else if (ml > 0) speed *= 0.5; else speed = 0; }
   p.vx = mx * speed; p.vz = mz * speed;
   if (running) b.stamina = Math.max(0, b.stamina - tune.stamina_run * dt); else b.stamina = Math.min(m.staminaMax, b.stamina + tune.stamina_regen * m.regen * dt * (ml > 0 ? 0.6 : 1));
@@ -189,7 +195,7 @@ function playerStep(p, dt, hours) {
   if (p.atkT > 0) { p.atkT += dt / p.atkDur; if (!p.atkHit && p.atkT >= 0.42) { p.atkHit = true; resolveMelee(p); } if (p.atkT >= 1) { p.atkT = 0; } }
   if (p.shoveT > 0) { p.shoveT += dt / 0.35; if (p.shoveT >= 1) p.shoveT = 0; }
   const uiBusy = INPUT.overUI || UI.panelOpen;
-  if (!uiBusy && !G.buildMode && INPUT.mouse[0] && p.atkT <= 0 && p.atkCd <= 0 && !G.action) attack(p);
+  if (!uiBusy && !G.buildMode && (INPUT.mouse[0] || TOUCH.attack) && p.atkT <= 0 && p.atkCd <= 0 && !G.action) attack(p);
   if (!uiBusy && !G.buildMode && (INPUT.mouse[2] || pressed('Space')) && p.atkCd <= 0 && p.atkT <= 0 && !G.action) shove(p);
   if (pressed('KeyR') && !G.buildMode) reload(p);
   if (pressed('KeyF')) { if (countItem(p, 'lampu_suluh')) { p.flash = !p.flash; refreshGear(p); sfx('ui', undefined, undefined, 1); } else logMsg('Anda tiada lampu suluh.', 'warn'); }

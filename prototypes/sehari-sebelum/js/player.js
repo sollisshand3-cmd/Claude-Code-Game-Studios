@@ -164,6 +164,7 @@ function cancelAction(why) { if (G.action) { if (why) logMsg(why, 'warn'); G.act
 // ---------------- combat ----------------
 function currentWeapon(p) { return p.equip.senjata; }
 function attack(p) {
+  if (TOUCH.on && TOUCH.attack) touchAutoAim(p);
   const w = currentWeapon(p); const it = w ? ITEMS[w.id] : null;
   if (it && it.cat === 'api') { fireGun(p, w, it); return; }
   if (!it) { shove(p); return; }
@@ -265,7 +266,7 @@ function reload(p) {
 }
 function throwItem(p, entry) {
   const it = ITEMS[entry.id];
-  const tgt = screenToGround(INPUT.mx, INPUT.my, p.y) || new THREE.Vector3(p.x + Math.sin(p.rot) * 8, p.y, p.z + Math.cos(p.rot) * 8);
+  const tgt = (TOUCH.on ? null : screenToGround(INPUT.mx, INPUT.my, p.y)) || new THREE.Vector3(p.x + Math.sin(p.rot) * 8, p.y, p.z + Math.cos(p.rot) * 8);
   let dx = tgt.x - p.x, dz = tgt.z - p.z; const d = Math.min(14, Math.hypot(dx, dz)) || 1; const k = d / (Math.hypot(dx, dz) || 1); dx *= k; dz *= k;
   takeOne(p, entry);
   const T = 0.55 + d * 0.03;

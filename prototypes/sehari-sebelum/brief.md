@@ -26,13 +26,16 @@ Seperti zomboid tetapi lebih kompleks.
 7. Matlamat: sandbox,(base building, building house,crafting)
 8. Idea: (a)+(b)+(c) — berita amaran, jangkitan organ, bau & bunyi
 
+After play: Main dalam artifak awak
+After play: Kawalan untuk telefon
+
 **Pitch:** Satu hari biasa di pekan kecil sebelum virus dari makmal merebak melalui tikus ke haiwan dan manusia — guna hari itu untuk mengumpul dan membina kubu, kemudian bertahan dengan satu nyawa dalam dunia yang makin dijangkiti.
 
 **Genre:** survival-crafting + survival-horror (sandbox) *(inferred (strong))*
 
 **Leads:** survival leads needs, crafting, building, inventory; horror leads threat, sound and the night's pace; stakes: one life.
 
-**Controls:** WASD gerak · tetikus acu + klik kiri serang · klik kanan/Space tolak · E ambil/interaksi · Tab inventori & badan · B bina · C kraf · J peta · Shift lari · Q selinap · R isi peluru · F lampu suluh · G lontar · 1-5 slot pantas · roda zum · Z/X putar kamera · Esc jeda · M senyap *(guessed)*
+**Controls:** WASD gerak · tetikus acu + klik kiri serang · klik kanan/Space tolak · E ambil/interaksi · Tab inventori & badan · B bina · C kraf · J peta · Shift lari · Q selinap · R isi peluru · F lampu suluh · G lontar · 1-5 slot pantas · roda zum · Z/X putar kamera · Esc jeda · M senyap · Telefon: joystick kiri gerak, Serang (auto-acu), Tolak, E, Lari, butang kecil untuk kekunci lain, cubit untuk zum *(guessed)*
 
 **Question:** adakah hari persediaan yang tenang-tapi-menyeramkan, diikuti dunia yang runtuh secara logik, membuatkan pemain mahu terus bertahan?
 
@@ -74,6 +77,7 @@ Hari 1 tenang tetapi masa berjalan; lapar, dahaga dan letih turun perlahan; tiku
 - [x] Badan & organ: kepala, badan, lengan, kaki (cedera, berdarah, patah); organ (jantung, paru-paru, hati, perut, otak); jangkitan merebak, antibiotik melambatkan
 - [x] Building: dinding, papan tingkap, pintu, pagar, unggun api, katil, tong air dengan ghost snap-grid; crafting dengan resipi yang menunjukkan bahan kurang
 - [x] Menu utama, Dunia Baharu dengan tetapan dunia, mod (Survival / Sandbox / Mudah), jeda, simpan & muat
+- [x] Kawalan sentuh telefon/tablet: joystick, butang serang auto-acu, butang kekunci lain, bina dengan ketik, cubit zum
 - [x] Tetapan grafik: resolusi (skala render), bayang, tekstur, kualiti Low–Ultra, had 30/60 FPS, pantulan air
 
 ## Your systems
