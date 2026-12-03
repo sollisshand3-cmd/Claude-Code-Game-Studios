@@ -1,12 +1,12 @@
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
-<!-- Question: Adakah keputusan presiden (dasar dan risikan) terasa mengubah pertempuran ragdoll, dan adakah pertempuran tu seronok ditonton dan dikawal? -->
+<!-- Question: Do the president's decisions (economy, policy, doctrine, intelligence) visibly change how intelligent soldiers fight in a god-view ragdoll battle? -->
 <!-- Date: 2026-12-03 -->
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presiden Perang</title>
+<title>War President</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1d1611; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
@@ -20,7 +20,7 @@
 'use strict';
 // Core: the fixed step, the clock hook, the screen, input and audio. The game itself lives in
 // art.js (drawing), physics.js (ragdolls), battle.js (the battlefield and soldier AI) and
-// campaign.js (the president's desk); the scenes and window.game are at the end of this file.
+// people.js (soldiers as persons), world.js (the continent) and campaign.js (the president); the scenes and window.game are at the end of this file.
 
 // ---- Built to be checked ----------------------------------------------------------------
 const params = new URLSearchParams(location.search);
@@ -30,11 +30,12 @@ const W = 1280, H = 720;        // logical size
 const PIXEL = false;
 const FONT = '"Courier New", Courier, monospace'; // typewriter: the president's papers
 const SERIF = 'Georgia, "Times New Roman", serif';
-const TITLE = 'Presiden Perang';
+const TITLE = 'War President';
 const CONTROLS = [
-  'Meja: klik wilayah · 1/2/3 tandatangan dasar · S perisik · Enter serang · E tamat giliran',
-  'Medan: klik = artileri (F auto) · 1/2/3 bala bantuan · Q mara · W tahan · X undur',
-  'A/D atau seret = kamera · T laju · Space/P jeda · M bisu',
+  'Office: 1/2/3 sign a decree · Tab world map · E end the month',
+  'World: click a province · S spy · Enter attack · 1-4 recruit · drag/wheel camera',
+  'Battle: click = artillery (F auto) · Q advance · W hold · X retreat · 1/2/3 reinforce · C commander',
+  'T speed · Space/P pause · M mute',
 ];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap';
@@ -81,7 +82,7 @@ addEventListener('keyup', e => down.delete(e.code));
 addEventListener('blur', () => { down.clear(); mouse.down = false; });
 // Pointer, in logical 1280x720 space. A tap (press and release without dragging) is a click;
 // a drag pans the battlefield.
-const mouse = { x: -1, y: -1, down: false, clicked: false, dragDX: 0, dragging: false, sx: 0, sy: 0, wheel: 0 };
+const mouse = { x: -1, y: -1, down: false, clicked: false, dragDX: 0, dragDY: 0, dragging: false, sx: 0, sy: 0, wheel: 0 };
 function toLogical(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
@@ -90,7 +91,7 @@ canvas.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e);
   if (mouse.down) {
     if (!mouse.dragging && Math.hypot(x - mouse.sx, y - mouse.sy) > 8) mouse.dragging = true;
-    if (mouse.dragging) mouse.dragDX += x - mouse.x;
+    if (mouse.dragging) { mouse.dragDX += x - mouse.x; mouse.dragDY += y - mouse.y; }
   }
   mouse.x = x; mouse.y = y;
 });
@@ -159,16 +160,18 @@ const sfx = {
 };
 </script>
 <script src="art.js"></script>
+<script src="people.js"></script>
 <script src="physics.js"></script>
 <script src="battle.js"></script>
+<script src="world.js"></script>
 <script src="campaign.js"></script>
 <script>
 'use strict';
 // ---- Scenes -------------------------------------------------------------------------------
-// title · play (the desk, a battle or the sandbox: state.mode) · pause · over (coup or the
+// title · play (the office and world map, a battle or the sandbox: state.mode) · pause · over (coup or the
 // capital lost) · results (victory or the turn limit) · figures (every unit side by side).
 let scene, state;
-let titleMode = 0; // 0 Kempen, 1 Sandbox
+let titleMode = 0; // 0 campaign, 1 sandbox
 function reset(mode) {
   seed = Number(params.get('seed')) || CONFIG.seed;
   mode = mode || (state && state.kind) || 'campaign';
@@ -199,7 +202,7 @@ function playDraw() {
 function endingCard(title, lines, color, prompt) {
   ctx.fillStyle = 'rgba(20,14,10,0.62)'; ctx.fillRect(0, 0, W, H);
   drawPaper(W / 2 - 330, H / 2 - 190, 660, 380, 7);
-  stamp(color === PAL.red ? 'GAGAL' : 'BERJAYA', W / 2 + 200, H / 2 - 140, -0.18, color, 26);
+  stamp(color === PAL.red ? 'DEFEAT' : 'ARMISTICE', W / 2 + 200, H / 2 - 140, -0.18, color, 26);
   text(title, W / 2, H / 2 - 120, 34, PAL.ink, 'center', SERIF, 'bold');
   lines.forEach((l, i) => text(l, W / 2, H / 2 - 60 + i * 30, 18, PAL.inkSoft));
   text(prompt, W / 2, H / 2 + 150, 18, PAL.ink);
@@ -225,10 +228,10 @@ const scenes = {
     draw() {
       UI.begin();
       drawTitleScreen(titleMode, (clock.now() % 1000));
-      UI.button(W / 2 - 170, 430, 340, 46, '1  KEMPEN PRESIDEN', () => { titleMode = 0; reset('campaign'); scene = 'play'; sfx.stamp(); }, titleMode === 0);
-      UI.button(W / 2 - 170, 486, 340, 46, '2  SANDBOX PERTEMPURAN', () => { titleMode = 1; reset('sandbox'); scene = 'play'; sfx.stamp(); }, titleMode === 1);
-      CONTROLS.forEach((c, i) => text(c, W / 2, 580 + i * 26, 15, '#e8dcc0'));
-      text('Enter: mula · ↑↓ pilih mod', W / 2, 670, 16, '#f3e6c4');
+      UI.button(W / 2 - 170, 430, 340, 46, '1  PRESIDENTIAL CAMPAIGN', () => { titleMode = 0; reset('campaign'); scene = 'play'; sfx.stamp(); }, titleMode === 0);
+      UI.button(W / 2 - 170, 486, 340, 46, '2  BATTLE SANDBOX', () => { titleMode = 1; reset('sandbox'); scene = 'play'; sfx.stamp(); }, titleMode === 1);
+      CONTROLS.forEach((c, i) => text(c, W / 2, 566 + i * 24, 14, '#e8dcc0'));
+      text('Enter: start · ↑↓ choose mode', W / 2, 690, 16, '#f3e6c4');
       UI.end();
     },
   },
@@ -249,9 +252,9 @@ const scenes = {
       scenes.play.draw();
       ctx.fillStyle = 'rgba(20,14,10,0.55)'; ctx.fillRect(0, 0, W, H);
       drawPaper(W / 2 - 220, H / 2 - 90, 440, 180, 3);
-      text('DIJEDA', W / 2, H / 2 - 40, 40, PAL.ink, 'center', SERIF, 'bold');
-      text('P / Space: sambung', W / 2, H / 2 + 14, 20, PAL.inkSoft);
-      text('Q: keluar ke tajuk', W / 2, H / 2 + 46, 20, PAL.inkSoft);
+      text('PAUSED', W / 2, H / 2 - 40, 40, PAL.ink, 'center', SERIF, 'bold');
+      text('P / Space: resume', W / 2, H / 2 + 14, 20, PAL.inkSoft);
+      text('Q: quit to title', W / 2, H / 2 + 46, 20, PAL.inkSoft);
     },
   },
   over: {
@@ -259,7 +262,7 @@ const scenes = {
     draw() {
       scenes.play.draw();
       const e = state.ending || {};
-      endingCard(state.gained || 'Kalah', e.lines || [], PAL.red, 'R atau Enter: mula semula');
+      endingCard(state.gained || 'Defeat', e.lines || [], PAL.red, 'R or Enter: start again');
     },
   },
   results: {
@@ -267,7 +270,7 @@ const scenes = {
     draw() {
       scenes.play.draw();
       const e = state.ending || {};
-      endingCard(state.gained || `Skor ${state.score}`, (e.lines || []).concat([`Skor ${state.score}`]), PAL.green, 'Enter: main lagi');
+      endingCard(state.gained || `Score ${state.score}`, (e.lines || []).concat([`Score ${state.score}`]), PAL.green, 'Enter: play again');
     },
   },
 };
@@ -276,7 +279,7 @@ const scenes = {
 function step() {
   soundBudget = 6;
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  scenes[scene].update(STEP); hit.clear(); mouse.clicked = false; mouse.wheel = 0; mouse.dragDX = 0;
+  scenes[scene].update(STEP); hit.clear(); mouse.clicked = false; mouse.wheel = 0; mouse.dragDX = 0; mouse.dragDY = 0;
 }
 let last, acc = 0, ALPHA = 1;
 function tick() {

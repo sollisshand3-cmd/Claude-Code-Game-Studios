@@ -1,9 +1,10 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Question: Adakah keputusan presiden (dasar dan risikan) terasa mengubah pertempuran ragdoll, dan adakah pertempuran tu seronok ditonton dan dikawal?
+// Question: Do the president's decisions (economy, policy, doctrine, intelligence) visibly change how intelligent soldiers fight in a god-view ragdoll battle?
 // Date: 2026-12-03
 'use strict';
-// art.js: every figure drawn in code (soldiers, weapons, helmets, the desk, paper, stamps and
-// pins), the small immediate-mode UI, and the procedural noise the map and terrain use.
+// art.js: every figure drawn in code (soldiers seen from above, uniforms, helmets, buildings,
+// the desk, paper, stamps and pins), the small immediate-mode UI, and the procedural noise the
+// map and terrain use.
 
 const PAL = {
   ink: '#2a231d', inkSoft: '#4a3f33', paper: '#e8dcbc', paperDark: '#cbb98f', paperEdge: '#b7a378',
@@ -12,18 +13,14 @@ const PAL = {
   red: '#a3261c', green: '#3f6b35', gold: '#d9b45a', brass: '#c9a04a',
   mud: '#5a4733', mudDark: '#3b2f22', mudLight: '#7a6447', olive: '#5d5c38',
   smoke: '#8e8a83', fire: '#ffb347', flash: '#fff2c8', skin: '#c79f80', boot: '#2f241a',
-  sky1: '#7f7a70', sky2: '#c4b89c',
+  grass: '#6d7343', grassDark: '#4f5631', field: '#8a8450',
 };
 const NATIONS = {
-  aster: { name: 'Republik Aster', short: 'Aster', main: '#5d7894', dark: '#3c4f64', light: '#8ea7be', helmet: '#46596c', map: '#7f97ad' },
-  varn: { name: 'Kesatuan Varn', short: 'Varn', main: '#9a4a31', dark: '#64301f', light: '#c27a5c', helmet: '#53392b', map: '#b06a50' },
-  olm: { name: 'Konfederasi Olm', short: 'Olm', main: '#b2873a', dark: '#77592a', light: '#d7b46c', helmet: '#675732', map: '#c9a35a' },
+  aster: { name: 'Republic of Aster', short: 'Aster', main: '#5d7894', dark: '#3c4f64', light: '#8ea7be', helmet: '#46596c', map: '#6f9ccb' },
+  varn: { name: 'Varn Union', short: 'Varn', main: '#9a4a31', dark: '#64301f', light: '#c27a5c', helmet: '#53392b', map: '#b06a50' },
+  olm: { name: 'Olm Confederacy', short: 'Olm', main: '#b2873a', dark: '#77592a', light: '#d7b46c', helmet: '#675732', map: '#c9a35a' },
+  selk: { name: 'Selk Dominion', short: 'Selk', main: '#5b7a4a', dark: '#3a5030', light: '#8fa878', helmet: '#3f5534', map: '#8ea676' },
 };
-const TYPE_NAMES = { rifle: 'Rifleman', mg: 'Machine Gunner', mortar: 'Mortar' };
-const TYPE_MS = { rifle: 'Senapang', mg: 'Mesingan', mortar: 'Mortar' };
-const RANK_NAMES = ['Rekrut', 'Veteran', 'Elit'];
-const RANK_SHORT = ['Pbt.', 'Kpl.', 'Sjn.'];
-
 // ---- Procedural noise (deterministic; terrain, map and paper grain, never gameplay luck) ----
 function hash2(x, y, s = 0) {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0;
@@ -171,223 +168,296 @@ function bar(x, y, w, h, v, color, back = 'rgba(60,45,30,0.25)') {
   for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(42,35,29,0.25)'; ctx.fillRect(x + w * i / 10, y, 1, h); }
 }
 
-// ---- Soldiers: a pose in joints, drawn as limbs with an ink outline -------------------------
-// Local frame: facing right, x forward, y down, ground at 0. pose() returns world joints.
-function ik2(ax, ay, bx, by, l1, l2, bend) {
-  const dx = bx - ax, dy = by - ay; let d = Math.hypot(dx, dy);
-  if (d >= l1 + l2 - 0.01) { const k = l1 / (l1 + l2); return [ax + dx * k, ay + dy * k]; }
-  d = Math.max(d, 0.01);
-  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-  const mx = ax + dx * a / d, my = ay + dy * a / d;
-  return [mx - dy / d * h * bend, my + dx / d * h * bend];
-}
-const GUN_LEN = { rifle: 34, mg: 31, mortar: 0 };
-function pose(x, y, dir, o) {
-  const st = o.stance || 'stand', ph = o.phase || 0;
-  let hip, neck, head, fF, fB, kF = null, kB = null;
+// ---- Soldiers seen from above: a pose in 3D joints, projected by the camera ------------------
+// Local frame: f forward along the facing, s to the right, z up. A soldier stands 30 units tall.
+function pose3(x, y, face, o = {}) {
+  const st = o.stance || 'stand', ph = o.phase || 0, hold = o.hold || 'aim';
+  const L = {};
+  let hipZ = 15, neckF = 1, neckZ = 25, headF = 1.5, headZ = 29.5, hipF = 0;
+  if (st === 'run') { neckF = 4; neckZ = 24; headF = 5.5; headZ = 28; }
+  if (st === 'crouch') { hipF = -2; hipZ = 9; neckF = 2; neckZ = 19; headF = 3; headZ = 23; }
+  if (st === 'prone') { hipF = -6; hipZ = 3; neckF = 6; neckZ = 4.5; headF = 10.5; headZ = 6; }
+  L.hip = [hipF, 0, hipZ]; L.neck = [neckF, 0, neckZ]; L.head = [headF, 0, headZ];
   if (st === 'prone') {
-    hip = [-9, -4]; neck = [9, -6]; head = [16, -9]; kF = [-21, -4]; fF = [-32, -2]; kB = [-20, -2]; fB = [-31, -1];
+    L.kL = [-13, -3, 2]; L.fL = [-20, -4, 1]; L.kR = [-13, 3, 2]; L.fR = [-20, 4, 1];
   } else if (st === 'crouch') {
-    const low = o.duck ? 5 : 0;
-    hip = [-3, -15]; neck = [2, -33 + low]; head = [4 + low * 0.4, -40 + low * 1.3]; fF = [9, 0]; fB = [-13, -1]; kB = [-1, -1];
+    L.kL = [6, -3, 8]; L.fL = [5, -3, 0]; L.kR = [-1, 3, 1]; L.fR = [-7, 3, 0.5];
   } else {
-    let stride = 0, lift = 0, lean = 0;
-    if (st === 'walk') { stride = 7; lift = 3; lean = 2; }
-    if (st === 'run') { stride = 11; lift = 5; lean = 6; }
-    const s = Math.sin(ph), c = Math.cos(ph), b = stride ? Math.abs(s) * 1.2 : 0;
-    hip = [0, -26 + b];
-    fF = stride ? [stride * s, -Math.max(0, lift * c)] : [5, 0];
-    fB = stride ? [-stride * s, -Math.max(0, -lift * c)] : [-5, 0];
-    neck = [1 + lean, -44 + b]; head = [2 + lean * 1.15, -51 + b];
+    const stride = st === 'run' ? 9 : st === 'walk' ? 6 : 0, lift = st === 'run' ? 5 : 3;
+    const s = Math.sin(ph), c = Math.cos(ph);
+    L.fL = stride ? [stride * s, -3, Math.max(0, lift * c)] : [1.5, -3, 0];
+    L.fR = stride ? [-stride * s, 3, Math.max(0, -lift * c)] : [-1.5, 3, 0];
+    L.kL = [(L.fL[0] + hipF) / 2 + 2, -3, (L.fL[2] + hipZ) / 2 + 0.5];
+    L.kR = [(L.fR[0] + hipF) / 2 + 2, 3, (L.fR[2] + hipZ) / 2 + 0.5];
   }
-  if (!kF) kF = ik2(hip[0], hip[1], fF[0], fF[1], 13, 13, -1);
-  if (!kB) kB = ik2(hip[0], hip[1], fB[0], fB[1], 13, 13, -1);
-  const sh = [neck[0], neck[1] + 3];
-  let hF, hB, gA = null, gB = null, tube = null, grenade = null;
-  const hold = o.hold || 'aim', len = GUN_LEN[o.type || 'rifle'];
-  if (hold === 'aim' && len) {
-    const a = o.aim || 0, d = [Math.cos(a), Math.sin(a)], R = [sh[0] - 2, sh[1] + 1];
-    hB = [R[0] + d[0] * 5, R[1] + d[1] * 5 + 1.5]; hF = [R[0] + d[0] * 16, R[1] + d[1] * 16 + 1];
-    gA = [R[0] - d[0] * 4, R[1] - d[1] * 4]; gB = [R[0] + d[0] * (len - 4), R[1] + d[1] * (len - 4)];
-  } else if (hold === 'mg') {
-    const a = o.aim || 0, d = [Math.cos(a), Math.sin(a)], R = [neck[0] + 4, neck[1] - 1];
-    hB = [R[0] + d[0] * 2, R[1] + d[1] * 2 + 1]; hF = [R[0] + d[0] * 7, R[1] + d[1] * 7 + 2];
-    gA = [R[0] - d[0] * 2, R[1] - d[1] * 2]; gB = [R[0] + d[0] * 30, R[1] + d[1] * 30];
-  } else if (hold === 'mortar') {
-    const base = [20, 0], top = [32, -21];
-    tube = { base, top };
-    const drop = o.fire ? Math.max(0, 1 - o.fire) : 0;
-    hF = [top[0] - 2, top[1] - 3 - drop * 4]; hB = [24, -12];
+  const n = L.neck, chest = n[2] - 3.5;
+  let gun = null;
+  if (st === 'prone' && (hold === 'aim' || hold === 'carry')) {
+    L.hR = [n[0] + 5, 2, 4]; L.eR = [n[0] + 1, 5, 3]; L.hL = [n[0] + 11, -1.5, 4.5]; L.eL = [n[0] + 7, -4, 2.5];
+    gun = [[n[0] + 1, 2, 4.5], [n[0] + 21, -0.5, 5]];
+  } else if (hold === 'aim') {
+    const p = o.pitch || 0;
+    L.hR = [n[0] + 5, 2, chest]; L.eR = [n[0] + 1, 5.5, chest - 2.5]; L.hL = [n[0] + 12, -0.5, chest + p * 4]; L.eL = [n[0] + 7, -3.5, chest - 3];
+    gun = [[n[0] - 1, 2.5, chest + 0.5 - p * 2], [n[0] + 19, -0.5, chest + p * 10]];
+  } else if (hold === 'carry') {
+    L.hR = [3, 3, hipZ + 5]; L.eR = [-1, 5, hipZ + 7]; L.hL = [7, -2, chest + 1]; L.eL = [4, -5, chest - 3];
+    gun = [[-1, 4, hipZ + 2], [11, -3, chest + 5]];
+  } else if (hold === 'low') {
+    L.hR = [3, 3, hipZ + 1]; L.eR = [0, 5, hipZ + 5]; L.hL = [8, -1, hipZ + 2]; L.eL = [4, -4, hipZ + 5];
+    gun = [[-2, 3, hipZ + 3], [17, 0, hipZ - 3]];
+  } else if (hold === 'binoc') {
+    L.hR = [headF + 3.5, 1.5, headZ - 0.5]; L.eR = [n[0] + 3, 6, chest]; L.hL = [headF + 3.5, -1.5, headZ - 0.5]; L.eL = [n[0] + 3, -6, chest];
+  } else if (hold === 'wrench') {
+    const w = Math.sin(ph * 2) * 2;
+    L.hR = [9, 2, 7 + w]; L.eR = [5, 5, chest - 5]; L.hL = [8, -2, 8]; L.eL = [5, -5, chest - 5];
   } else if (hold === 'throw') {
-    const t = o.throwT || 0;
-    hF = t < 0.45 ? [-10, -56 + (st === 'crouch' ? 10 : 0)] : [17, -46 + (st === 'crouch' ? 10 : 0)];
-    if (t < 0.55) grenade = hF;
-    if (len) { const a = 0.7, d = [Math.cos(a), Math.sin(a)], R = [sh[0] - 1, sh[1] + 9]; hB = [R[0] + d[0] * 4, R[1] + d[1] * 4]; gA = [R[0] - d[0] * 8, R[1] - d[1] * 8]; gB = [R[0] + d[0] * (len - 8), R[1] + d[1] * (len - 8)]; }
-    else hB = [sh[0] - 4, sh[1] + 18];
-  } else if (len && (hold === 'carry' || hold === 'low')) {
-    const a = hold === 'carry' ? -0.95 : 0.55, d = [Math.cos(a), Math.sin(a)], R = [sh[0] + 1, sh[1] + 11];
-    hB = [R[0] + d[0] * 3, R[1] + d[1] * 3]; hF = [R[0] + d[0] * 13, R[1] + d[1] * 13];
-    gA = [R[0] - d[0] * 7, R[1] - d[1] * 7]; gB = [R[0] + d[0] * (len - 7), R[1] + d[1] * (len - 7)];
-  } else { // empty hands swing: mortar crews on the move
-    const s = Math.sin(ph) * (st === 'stand' ? 1 : 7);
-    hF = [sh[0] + 3 + s, sh[1] + 19]; hB = [sh[0] - 3 - s, sh[1] + 19];
-    if (st === 'prone') { hF = [neck[0] + 8, neck[1] + 3]; hB = [neck[0] + 6, neck[1] + 4]; }
+    L.hR = [-6, 4, headZ + 6]; L.eR = [-2, 6, headZ]; L.hL = [8, -3, chest]; L.eL = [4, -5, chest - 3];
+  } else if (hold === 'point') {
+    L.hR = [16, 3, chest + 4]; L.eR = [8, 4, chest + 2]; L.hL = [1, -4, hipZ + 3]; L.eL = [0, -5.5, chest - 4];
+  } else { // none: arms swing at the sides
+    const sw = st === 'walk' || st === 'run' ? Math.sin(ph) * 4 : 0;
+    L.hR = [-sw, 5, hipZ + 1]; L.eR = [-sw / 2, 5.5, chest - 4]; L.hL = [sw, -5, hipZ + 1]; L.eL = [sw / 2, -5.5, chest - 4];
   }
-  const eF = ik2(sh[0], sh[1], hF[0], hF[1], 10, 10, 1), eB = ik2(sh[0], sh[1], hB[0], hB[1], 10, 10, 1);
-  const Wp = p => p && { x: x + p[0] * dir, y: y + p[1] };
-  return {
-    head: Wp(head), neck: Wp(neck), hip: Wp(hip), kF: Wp(kF), fF: Wp(fF), kB: Wp(kB), fB: Wp(fB),
-    eF: Wp(eF), hF: Wp(hF), eB: Wp(eB), hB: Wp(hB), gA: Wp(gA), gB: Wp(gB),
-    tube: tube && { base: Wp(tube.base), top: Wp(tube.top) }, grenade: Wp(grenade),
-    face: dir, stance: st, mgDeployed: hold === 'mg',
-  };
+  const ca = Math.cos(face), sa = Math.sin(face);
+  const W3 = q => [x + q[0] * ca - q[1] * sa, y + q[0] * sa + q[1] * ca, q[2]];
+  const J = [L.head, L.neck, L.hip, L.kL, L.fL, L.kR, L.fR, L.eL, L.hL, L.eR, L.hR].map(W3);
+  return { J, gun: gun ? gun.map(W3) : null, face };
 }
-function strokePath(pts, w, col) {
-  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.strokeStyle = PAL.ink; ctx.lineWidth = w + 2.4; ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+
+const UNIFORM = {
+  tac: n => ({ body: n.main, limb: n.main, dark: n.dark }),
+  tech: n => ({ body: '#6f6550', limb: n.main, dark: '#4c4434' }),
+  psy: n => ({ body: '#4a4540', limb: '#3e3a35', dark: '#2c2925' }),
+  cmd: n => ({ body: n.dark, limb: n.dark, dark: '#1f1a15' }),
+};
+function limb(a, b, w, c) {
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = w + 2.2 * VIEW.z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
 }
-function drawHelmet(nat, hx, hy, ang, face) {
-  const N = NATIONS[nat];
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); ctx.scale(face, 1);
-  ctx.fillStyle = N.helmet; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  if (nat === 'aster') { // round dome, wide flat brim
-    ctx.arc(0, -1.5, 6, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-9, -1); ctx.lineTo(9, -1); ctx.lineWidth = 2.6; ctx.strokeStyle = PAL.ink; ctx.stroke();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = N.helmet; ctx.stroke();
-  } else if (nat === 'varn') { // tall angular shell, flared neck guard, short crest
-    ctx.moveTo(-7, 2); ctx.lineTo(-6.5, -3); ctx.lineTo(-4, -8); ctx.lineTo(3, -8.5); ctx.lineTo(6, -4); ctx.lineTo(6.5, -1);
-    ctx.lineTo(2.5, -1.5); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-1, -8.5); ctx.lineTo(-0.5, -12.5); ctx.lineTo(1.5, -8.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else { // olm: soft flat-topped cap, long visor, goggle band
-    ctx.moveTo(-5.5, -1); ctx.lineTo(-5, -8.5); ctx.lineTo(4.5, -8); ctx.lineTo(5, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(4, -2); ctx.lineTo(10, -0.5); ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = '#9fb3a8'; ctx.fillRect(0.5, -6.5, 4.5, 2.4); ctx.lineWidth = 0.8; ctx.strokeRect(0.5, -6.5, 4.5, 2.4);
-  }
-  ctx.restore();
+function chain(pts, w, c) {
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = w + 2.2 * VIEW.z; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
 }
-function drawGun(type, a, b) {
-  if (!a || !b) return;
-  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-  if (type === 'mg') {
-    const m = { x: a.x + ux * L * 0.62, y: a.y + uy * L * 0.62 };
-    strokePath([a, m], 4.6, '#2c2b28');
-    strokePath([m, b], 2.2, '#3a3934');
-    ctx.fillStyle = '#6d6a60'; for (let i = 1; i < 5; i++) ctx.fillRect(a.x + ux * (L * 0.3 + i * 3) - 0.8, a.y + uy * (L * 0.3 + i * 3) - 0.8, 1.6, 1.6);
-    ctx.fillStyle = PAL.brass; for (let i = 0; i < 4; i++) ctx.fillRect(a.x + ux * 8 - uy * (3 + i * 2.4) - 1, a.y + uy * 8 + ux * (3 + i * 2.4), 2, 1.6);
-  } else {
-    const m = { x: a.x + ux * L * 0.55, y: a.y + uy * L * 0.55 };
-    strokePath([a, m], 3.2, '#5c3c22');
-    strokePath([m, b], 1.8, '#2d2d2b');
-  }
-}
-// J: joints from pose() or a ragdoll. opt: { dead, alpha, scale }
-function drawSoldier(J, nat, type, rank, opt = {}) {
-  const N = NATIONS[nat], face = J.face || 1;
-  ctx.save();
-  if (opt.alpha !== undefined) ctx.globalAlpha = opt.alpha;
+/** Draws a person from world joints. look: { nat, type, rank, alpha, ghost, hurt }; gun: two world points or null. */
+function drawFigure(J, look, gun) {
+  const z = VIEW.z, n = NATIONS[look.nat] || NATIONS.aster, u = UNIFORM[look.type || 'tac'](n);
+  const P = J.map(j => [sx(j[0]), sy(j[1], j[2])]);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const sh = { x: J.neck.x + (J.hip.x - J.neck.x) * 0.12, y: J.neck.y + (J.hip.y - J.neck.y) * 0.12 };
-  if (J.tube) { // deployed mortar on its baseplate
-    ctx.fillStyle = '#3d3b33'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(J.tube.base.x, J.tube.base.y - 1, 8, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    strokePath([J.tube.base, J.tube.top], 5, '#45443a');
-    const mid = { x: (J.tube.base.x + J.tube.top.x) / 2, y: (J.tube.base.y + J.tube.top.y) / 2 };
-    strokePath([mid, { x: mid.x + 8 * face, y: J.tube.base.y }], 1.4, '#3a3934');
+  const legW = 3.6 * z, armW = 2.9 * z, bodyW = 7 * z;
+  // legs and boots
+  chain([P[2], P[3], P[4]], legW, u.limb); chain([P[2], P[5], P[6]], legW, u.limb);
+  ctx.fillStyle = PAL.boot; for (const f of [P[4], P[6]]) { ctx.beginPath(); ctx.arc(f[0], f[1], 1.9 * z, 0, Math.PI * 2); ctx.fill(); }
+  // pack on the back (Technical: a tool chest, Tactical: a roll, agents carry nothing)
+  const bx = P[1][0] + (P[2][0] - P[1][0]) * 0.4, by = P[1][1] + (P[2][1] - P[1][1]) * 0.4;
+  const back = [J[1][0] - J[0][0], J[1][1] - J[0][1]], bl = Math.hypot(back[0], back[1]) || 1;
+  const ox = -Math.cos(look.face || 0) * 3 * z, oy = -Math.sin(look.face || 0) * 3 * z * FLAT;
+  if (look.type === 'tech') { ctx.fillStyle = '#8a6a3a'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2; ctx.fillRect(bx + ox - 3.5 * z, by + oy - 3 * z, 7 * z, 6 * z); ctx.strokeRect(bx + ox - 3.5 * z, by + oy - 3 * z, 7 * z, 6 * z); }
+  else if (look.type === 'tac') { ctx.fillStyle = '#6b5a3a'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(bx + ox, by + oy, 3.2 * z, 2.4 * z, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  // torso: a coat for agents and commanders, tunic and webbing for the rest
+  limb(P[2], P[1], bodyW, u.body);
+  if (look.type === 'psy') limb(P[2], [P[2][0] + (P[2][0] - P[1][0]) * 0.35, P[2][1] + (P[2][1] - P[1][1]) * 0.35], bodyW * 0.95, u.body);
+  if (look.type === 'cmd') { ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.6 * z; ctx.beginPath(); ctx.moveTo(P[1][0] - 2 * z, P[1][1]); ctx.lineTo(P[2][0] + 2 * z, P[2][1]); ctx.stroke(); }
+  else if (look.type === 'tac') { ctx.strokeStyle = '#3a2e20'; ctx.lineWidth = 1.2 * z; ctx.beginPath(); ctx.moveTo((P[1][0] + P[2][0]) / 2 - 3 * z, (P[1][1] + P[2][1]) / 2); ctx.lineTo((P[1][0] + P[2][0]) / 2 + 3 * z, (P[1][1] + P[2][1]) / 2); ctx.stroke(); }
+  // arms and the rifle
+  chain([P[1], P[7], P[8]], armW, u.limb);
+  if (gun) {
+    const a = [sx(gun[0][0]), sy(gun[0][1], gun[0][2])], b = [sx(gun[1][0]), sy(gun[1][1], gun[1][2])];
+    const m = [a[0] + (b[0] - a[0]) * 0.35, a[1] + (b[1] - a[1]) * 0.35];
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 3.6 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2.2 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
+    ctx.strokeStyle = '#3b3b3b'; ctx.lineWidth = 1.6 * z; ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
-  strokePath([sh, J.eB, J.hB], 4.2, N.dark);                     // back arm
-  strokePath([J.hip, J.kB, J.fB], 5.2, N.dark);                  // back leg
-  strokePath([J.fB, { x: J.fB.x + 4 * face, y: J.fB.y }], 4, PAL.boot);
-  // the pack on the back says the role from far away
-  const tx = J.neck.x - J.hip.x, ty = J.neck.y - J.hip.y, tl = Math.hypot(tx, ty) || 1;
-  const bx = (ty / tl) * face, by = (-tx / tl) * face; // toward the back
-  const px = J.hip.x + tx * 0.6 + bx * 6, py = J.hip.y + ty * 0.6 + by * 6, ang = Math.atan2(ty, tx) + Math.PI / 2;
-  ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
-  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2;
-  if (type === 'mg') { ctx.fillStyle = '#4a4636'; ctx.fillRect(-6, -8, 12, 15); ctx.strokeRect(-6, -8, 12, 15); ctx.fillStyle = PAL.brass; ctx.fillRect(-4, -6, 8, 2); }
-  else if (type === 'mortar') {
-    ctx.fillStyle = '#4c4a3e'; ctx.beginPath(); ctx.ellipse(0, 2, 5, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    if (!J.tube && !opt.dead) { ctx.fillStyle = '#3d3c35'; ctx.fillRect(-2.5, -16, 5, 24); ctx.strokeRect(-2.5, -16, 5, 24); }
-  } else { ctx.fillStyle = '#5a5236'; ctx.fillRect(-4, -5, 8, 10); ctx.strokeRect(-4, -5, 8, 10); }
-  ctx.restore();
-  strokePath([J.neck, J.hip], 9.5, N.main);                      // torso
-  ctx.strokeStyle = 'rgba(30,22,15,0.55)'; ctx.lineWidth = 1.6;  // webbing and belt
-  ctx.beginPath(); ctx.moveTo(J.neck.x - bx * 3, J.neck.y - by * 3); ctx.lineTo(J.hip.x + bx * 3, J.hip.y + by * 3); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(J.hip.x + tx / tl * 2 - bx * 5, J.hip.y + ty / tl * 2 - by * 5); ctx.lineTo(J.hip.x + tx / tl * 2 + bx * 5, J.hip.y + ty / tl * 2 + by * 5); ctx.lineWidth = 2.4; ctx.stroke();
-  strokePath([J.hip, J.kF, J.fF], 5.4, N.main);                  // front leg
-  strokePath([J.fF, { x: J.fF.x + 4 * face, y: J.fF.y }], 4, PAL.boot);
-  // head and helmet
+  chain([P[1], P[9], P[10]], armW, u.limb);
+  ctx.fillStyle = PAL.skin; for (const h of [P[8], P[10]]) { ctx.beginPath(); ctx.arc(h[0], h[1], 1.4 * z, 0, Math.PI * 2); ctx.fill(); }
+  if (look.type === 'tech' && look.hold === 'wrench') limb(P[10], [P[10][0] + 4 * z, P[10][1] - 1 * z], 1.5 * z, '#9a9a9a');
+  if (look.type === 'cmd' && look.hold === 'binoc') { ctx.fillStyle = '#222'; ctx.fillRect((P[8][0] + P[10][0]) / 2 - 2.5 * z, (P[8][1] + P[10][1]) / 2 - 1.5 * z, 5 * z, 3 * z); }
+  // head and headgear
+  const hx = P[0][0], hy = P[0][1], r = 3.7 * z;
   ctx.fillStyle = PAL.skin; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.arc(J.head.x, J.head.y, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  const hang = Math.atan2(J.head.y - J.neck.y, J.head.x - J.neck.x) + Math.PI / 2;
-  drawHelmet(nat, J.head.x, J.head.y, hang, face);
-  if (!opt.dead) drawGun(type, J.gA, J.gB);
-  if (J.grenade) { ctx.fillStyle = '#3b3a30'; ctx.beginPath(); ctx.ellipse(J.grenade.x, J.grenade.y, 2.6, 3.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-  strokePath([sh, J.eF, J.hF], 4.4, N.main);                     // front arm
-  if (rank > 0 && J.eF) { // chevrons on the sleeve; Elit adds a star on the chest
-    const mx = (sh.x + J.eF.x) / 2, my = (sh.y + J.eF.y) / 2;
-    ctx.strokeStyle = '#ecd383'; ctx.lineWidth = 1.3;
-    for (let i = 0; i < rank; i++) { ctx.beginPath(); ctx.moveTo(mx - 2.5, my - 1 + i * 2.6); ctx.lineTo(mx, my + 1 + i * 2.6); ctx.lineTo(mx + 2.5, my - 1 + i * 2.6); ctx.stroke(); }
-    if (rank >= 2) starShape(J.neck.x + (J.hip.x - J.neck.x) * 0.3 - bx * 3, J.neck.y + (J.hip.y - J.neck.y) * 0.3 - by * 3, 3, PAL.gold);
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  drawHeadgear(hx, hy - r * 0.35, r, look, n);
+  // rank, above the head
+  if (look.rank && look.mark !== false) {
+    const ty = hy - r * 2.6;
+    if (look.rank === 2) starShape(hx, ty, 3.4 * z, PAL.gold);
+    else { ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.6 * z; ctx.beginPath(); ctx.moveTo(hx - 3 * z, ty - 1.5 * z); ctx.lineTo(hx, ty + 1.5 * z); ctx.lineTo(hx + 3 * z, ty - 1.5 * z); ctx.stroke(); }
+  }
+}
+function drawHeadgear(x, y, r, look, n) {
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2;
+  if (look.type === 'cmd') { // peaked cap with a gold band
+    ctx.fillStyle = n.dark; ctx.beginPath(); ctx.ellipse(x, y - r * 0.2, r * 1.25, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.gold; ctx.fillRect(x - r * 1.1, y + r * 0.1, r * 2.2, r * 0.35);
+    ctx.fillStyle = '#1d1a16'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.6, r * 0.9, r * 0.3, 0, 0, Math.PI); ctx.fill();
+    return;
+  }
+  if (look.type === 'psy') { // a soft beret, tilted
+    ctx.fillStyle = '#2f2b28'; ctx.beginPath(); ctx.ellipse(x + r * 0.25, y - r * 0.1, r * 1.15, r * 0.7, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = n.helmet;
+  if (look.nat === 'aster') { ctx.beginPath(); ctx.ellipse(x, y + r * 0.1, r * 1.6, r * 1.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (look.nat === 'varn') { ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r * 1.0, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - r * 0.8); ctx.lineTo(x, y - r * 2); ctx.stroke(); }
+  else if (look.nat === 'olm') { ctx.beginPath(); ctx.rect(x - r * 0.95, y - r * 1.1, r * 1.9, r * 1.5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1d1a16'; ctx.fillRect(x - r * 1.1, y + r * 0.35, r * 2.2, r * 0.35); }
+  else { ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 1.0, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - r * 0.9, y - r * 0.2); ctx.lineTo(x + r * 0.9, y - r * 0.2); ctx.stroke(); }
+}
+/** One whole soldier at a ground point, for menus and the map. */
+function drawPerson(x, y, face, look, o) {
+  const p = pose3(x, y, face, o);
+  drawShadow(x, y, 8);
+  drawFigure(p.J, Object.assign({ face, hold: o.hold }, look), p.gun);
+}
+/** Sets the camera so world (0,0,0) lands on screen (cx, cy) at this zoom, runs fn, restores. */
+function withView(cx, cy, zoom, fn) {
+  const old = { x: VIEW.x, y: VIEW.y, z: VIEW.z };
+  VIEW.z = zoom; VIEW.x = (W / 2 - cx) / zoom; VIEW.y = (H / 2 - cy) / (FLAT * zoom);
+  try { fn(); } finally { Object.assign(VIEW, old); }
+}
+
+// ---- Buildings on the world map: drawn small and oblique, ink outlined ----------------------
+const BUILDINGS = {
+  factory: { name: 'Factory', cost: 120, upkeep: 4, line: '+18 income, +1 Readiness a month' },
+  farm: { name: 'Farmland', cost: 60, upkeep: 1, line: '+6 income, +1 Welfare, people grow faster' },
+  barracks: { name: 'Barracks', cost: 90, upkeep: 5, line: 'Recruits here cost 25% less; +1 free recruit a month' },
+  academy: { name: 'Military Academy', cost: 150, upkeep: 8, line: 'Allows commanders; recruits +4 IQ nationwide' },
+  university: { name: 'University', cost: 140, upkeep: 8, line: '+2 Education a month; doctrine drifts to initiative' },
+  radio: { name: 'Radio Station', cost: 100, upkeep: 5, line: '+1 Opinion a month; doctrine drifts to obedience' },
+  intel: { name: 'Intelligence Bureau', cost: 110, upkeep: 6, line: '+1 spy a month, +2 Intelligence a month' },
+  hospital: { name: 'Hospital', cost: 100, upkeep: 6, line: '+2 Welfare a month; brings back some of the fallen' },
+  bank: { name: 'National Bank', cost: 160, upkeep: 3, line: '+8% income, halves bond interest' },
+  fort: { name: 'Fortress Line', cost: 80, upkeep: 2, line: 'Battles here: deeper trenches, a bunker, wire' },
+};
+const BUILDING_KEYS = Object.keys(BUILDINGS);
+function box(x, y, w, d, h, wall, roof) { // an oblique block: front wall, side wall, roof
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1;
+  ctx.fillStyle = wall; ctx.fillRect(x - w / 2, y - h, w, h); ctx.strokeRect(x - w / 2, y - h, w, h);
+  ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - w / 2, y - h); ctx.lineTo(x - w / 2 + d * 0.5, y - h - d * 0.6); ctx.lineTo(x + w / 2 + d * 0.5, y - h - d * 0.6); ctx.lineTo(x + w / 2, y - h); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(x + w / 2, y - h); ctx.lineTo(x + w / 2 + d * 0.5, y - h - d * 0.6); ctx.lineTo(x + w / 2 + d * 0.5, y - d * 0.6); ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+/** A building icon standing on (x, y), s is the scale (1 ≈ 24 px wide). t animates smoke and signals. */
+function drawBuilding(kind, x, y, s, t = 0, tint) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(30,20,10,0.25)'; ctx.beginPath(); ctx.ellipse(2, 1, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+  const wall = '#d8c8a0', roof = '#8a4f3a', grey = '#9a958a';
+  switch (kind) {
+    case 'factory':
+      box(0, 0, 24, 10, 10, '#a89c86', '#6d665c');
+      ctx.fillStyle = '#6d665c'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-12 + i * 8, -10); ctx.lineTo(-12 + i * 8 + 8, -17); ctx.lineTo(-12 + i * 8 + 8, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#7a5040'; ctx.fillRect(7, -26, 4, 16); ctx.strokeRect(7, -26, 4, 16);
+      for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; ctx.fillStyle = `rgba(110,106,100,${0.5 * (1 - k)})`; ctx.beginPath(); ctx.arc(9 + k * 8, -28 - k * 14, 2.5 + k * 4, 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case 'farm':
+      ctx.fillStyle = '#b8a35a'; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-4, -8); ctx.lineTo(16, -8); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#8a7a3a'; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-16 + i * 5, 0 - i * 0); ctx.lineTo(-4 + i * 5, -8); ctx.stroke(); }
+      box(-8, -2, 9, 6, 7, '#9a3a2a', '#5a2a20');
+      break;
+    case 'barracks':
+      box(0, 0, 26, 9, 7, '#8c8a6a', '#5d5c38');
+      ctx.strokeStyle = PAL.ink; ctx.beginPath(); ctx.moveTo(11, -7); ctx.lineTo(11, -26); ctx.stroke();
+      ctx.fillStyle = tint || PAL.red; ctx.beginPath(); ctx.moveTo(11, -26); ctx.lineTo(19 + Math.sin(t * 4) * 1.5, -23); ctx.lineTo(11, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+      break;
+    case 'academy':
+      box(0, 0, 24, 8, 11, wall, '#7a6a55');
+      ctx.fillStyle = '#7a6a55'; ctx.beginPath(); ctx.moveTo(-13, -11); ctx.lineTo(0, -19); ctx.lineTo(13, -11); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#efe6cc'; for (let i = 0; i < 4; i++) { ctx.fillRect(-10 + i * 6, -10, 2.4, 10); ctx.strokeRect(-10 + i * 6, -10, 2.4, 10); }
+      break;
+    case 'university':
+      box(0, 0, 24, 8, 10, wall, '#7a6a55');
+      ctx.fillStyle = '#6d8a8a'; ctx.beginPath(); ctx.arc(0, -10, 8, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -23); ctx.stroke();
+      break;
+    case 'radio':
+      box(-6, 0, 10, 6, 6, wall, roof);
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(9, -30); ctx.lineTo(14, 0); ctx.moveTo(5.5, -10); ctx.lineTo(12.5, -10); ctx.moveTo(7, -20); ctx.lineTo(11, -20); ctx.stroke();
+      for (let i = 0; i < 2; i++) { const k = (t + i / 2) % 1; ctx.strokeStyle = `rgba(42,35,29,${1 - k})`; ctx.beginPath(); ctx.arc(9, -30, 4 + k * 10, -2.4, -0.7); ctx.stroke(); }
+      break;
+    case 'intel':
+      box(0, 0, 18, 8, 13, '#8f8a80', '#55504a');
+      ctx.fillStyle = '#2a2622'; for (let i = 0; i < 3; i++) ctx.fillRect(-7 + i * 5, -10, 3, 3);
+      ctx.strokeStyle = PAL.ink; ctx.beginPath(); ctx.moveTo(4, -18); ctx.lineTo(4, -27); ctx.moveTo(1, -25); ctx.lineTo(7, -25); ctx.stroke();
+      ctx.fillStyle = PAL.paper; ctx.beginPath(); ctx.ellipse(-4, -5, 4, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = PAL.ink; ctx.beginPath(); ctx.arc(-4, -5, 1.2, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'hospital':
+      box(0, 0, 22, 8, 10, '#ece4d0', '#9a958a');
+      ctx.fillStyle = PAL.red; ctx.fillRect(-2, -8, 4, 7); ctx.fillRect(-5, -6, 10, 3);
+      break;
+    case 'bank':
+      box(0, 0, 22, 8, 10, '#d4cbb5', '#6d665c');
+      ctx.fillStyle = '#6d665c'; ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(0, -16); ctx.lineTo(12, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = PAL.gold; ctx.beginPath(); ctx.arc(0, -5, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      break;
+    case 'fort':
+      ctx.fillStyle = grey; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-10, -8); ctx.lineTo(10, -8); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#222'; ctx.fillRect(-6, -6, 12, 2.5);
+      ctx.fillStyle = '#c9b88a'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-14 + i * 4, 1, 2.6, 1.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      break;
+    case 'capital':
+      box(-9, 0, 9, 6, 9, wall, roof); box(10, 0, 9, 6, 8, wall, roof);
+      box(0, 2, 14, 8, 14, '#e6dcc0', '#7a6a55');
+      ctx.fillStyle = '#7a8a8a'; ctx.beginPath(); ctx.arc(0, -12, 7, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(0, -32); ctx.stroke();
+      ctx.fillStyle = tint || PAL.red; ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(9 + Math.sin(t * 4), -29); ctx.lineTo(0, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+      break;
+    case 'city':
+      box(-9, 0, 9, 6, 11, wall, roof); box(2, 2, 10, 6, 15, '#cdbf9c', '#6d5a48'); box(12, 0, 7, 5, 8, wall, roof);
+      break;
+    case 'town':
+      box(-6, 0, 8, 5, 7, wall, roof); box(5, 1, 8, 5, 6, '#cdbf9c', roof);
+      break;
   }
   ctx.restore();
 }
 
-// ---- The figures scene: every unit kind, each nation, its name under it -------------------
+// ---- Scenes drawn here ----------------------------------------------------------------------
 function drawFiguresScene(t) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, PAL.sky1); g.addColorStop(1, PAL.sky2);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  text('UNIT — setiap jenis dengan siluet sendiri', W / 2, 36, 26, PAL.ink, 'center', SERIF, 'bold');
-  const types = ['rifle', 'mg', 'mortar'], nats = ['aster', 'varn', 'olm'];
+  clear('#8d8676');
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7f7a70'); g.addColorStop(1, '#a9a089'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  text('THE PEOPLE: four nations, four kinds of soldier, three ranks', W / 2, 26, 22, PAL.ink, 'center', SERIF, 'bold');
+  const nats = ['aster', 'varn', 'olm', 'selk'];
+  const cols = [
+    { type: 'tac', o: { stance: 'stand', hold: 'aim' }, label: 'Tactical' },
+    { type: 'tac', o: { stance: 'run', hold: 'carry', phase: 1.2 }, label: 'Tactical, running' },
+    { type: 'tech', o: { stance: 'crouch', hold: 'wrench', phase: 0.6 }, label: 'Technical' },
+    { type: 'psy', o: { stance: 'walk', hold: 'none', phase: 2 }, label: 'Psych & Intel' },
+    { type: 'cmd', o: { stance: 'stand', hold: 'binoc' }, label: 'Commander' },
+    { type: 'tac', o: { stance: 'prone', hold: 'aim' }, label: 'Tactical, prone' },
+  ];
+  cols.forEach((c, i) => text(c.label, 170 + i * 175, 52, 14, PAL.ink, 'center', FONT, 'bold'));
   nats.forEach((nat, r) => {
-    const gy = 210 + r * 190;
-    ctx.fillStyle = PAL.mud; ctx.fillRect(40, gy, W - 80, 14); ctx.fillStyle = PAL.mudDark; ctx.fillRect(40, gy + 14, W - 80, 4);
-    text(NATIONS[nat].name, 60, gy - 120, 20, PAL.ink, 'left', SERIF, 'bold');
-    types.forEach((type, c) => {
-      const x = 260 + c * 380, rank = (r + c) % 3;
-      const o = type === 'rifle' ? { stance: 'stand', hold: 'aim', aim: -0.05, type }
-        : type === 'mg' ? { stance: 'prone', hold: 'mg', aim: 0, type } : { stance: 'crouch', hold: 'mortar', type };
-      ctx.save(); ctx.translate(x, gy); ctx.scale(1.8, 1.8);
-      drawSoldier(pose(0, 0, 1, o), nat, type, rank);
-      ctx.restore();
-      text(`${TYPE_NAMES[type]} (${TYPE_MS[type]}) · ${RANK_NAMES[rank]}`, x, gy + 40, 16, PAL.ink);
-    });
+    const y = 128 + r * 100;
+    text(NATIONS[nat].short, 40, y - 14, 15, PAL.ink, 'left', SERIF, 'bold');
+    ctx.fillStyle = 'rgba(80,70,50,0.25)'; ctx.fillRect(90, y + 8, W - 120, 3);
+    cols.forEach((c, i) => withView(170 + i * 175, y, 2, () => drawPerson(0, 0, -0.35, { nat, type: c.type, rank: (r + i) % 3 }, c.o)));
   });
+  text('Buildings', 40, 560, 15, PAL.ink, 'left', SERIF, 'bold');
+  ['capital', 'city', 'town', ...BUILDING_KEYS].forEach((k, i) => {
+    const x = 70 + (i % 13) * 92, y = 625;
+    drawBuilding(k, x, y, 1.5, t, NATIONS.aster.main);
+    text(k === 'capital' ? 'Capital' : k === 'city' ? 'City' : k === 'town' ? 'Town' : BUILDINGS[k].name.split(' ').pop(), x, y + 22, 12, PAL.ink);
+  });
+  text('Gold chevron = Veteran · gold star = Elite · peaked cap = Commander · beret = agent', W / 2, 690, 14, PAL.inkSoft);
 }
-
-// ---- Title screen ---------------------------------------------------------------------------
-function drawTitleScreen(mode, t) {
+function drawTitleScreen(sel, t) {
   drawWood();
-  drawPaper(W / 2 - 360, 40, 720, 360, 11);
-  text('REPUBLIK ASTER · PEJABAT PRESIDEN · 1941', W / 2, 74, 16, PAL.inkSoft);
-  ctx.fillStyle = PAL.ink; ctx.fillRect(W / 2 - 320, 92, 640, 1.5);
-  text('PRESIDEN PERANG', W / 2, 150, 62, PAL.ink, 'center', SERIF, 'bold');
-  text('Tandatangan dasar. Hantar perisik. Pimpin askar anda.', W / 2, 200, 18, PAL.inkSoft);
-  stamp('SULIT', W / 2 + 250, 118, -0.22, PAL.red, 22);
-  // a strip of the front: soldiers bounding forward under a smoke sky
-  const sx = W / 2 - 320, sy = 230, sw = 640, sh = 150;
-  ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
-  const g = ctx.createLinearGradient(0, sy, 0, sy + sh); g.addColorStop(0, '#8f877a'); g.addColorStop(1, '#c2b496');
-  ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
-  ctx.fillStyle = 'rgba(70,64,58,0.5)';
-  for (let i = 0; i < 5; i++) { const px = sx + 80 + i * 130, py = sy + 60; ctx.beginPath(); ctx.ellipse(px, py, 50, 30, 0, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = PAL.mud; ctx.beginPath(); ctx.moveTo(sx, sy + sh);
-  for (let x = 0; x <= sw; x += 10) ctx.lineTo(sx + x, sy + 118 + Math.sin(x / 50) * 4);
-  ctx.lineTo(sx + sw, sy + sh); ctx.fill();
-  for (let i = 0; i < 6; i++) {
-    const x = sx + 70 + i * 72, ph = t * 7 + i * 1.7, st = i % 2 ? 'run' : 'crouch';
-    ctx.save(); ctx.translate(x, sy + 120 + Math.sin(i) * 2); ctx.scale(1.2, 1.2);
-    drawSoldier(pose(0, 0, 1, { stance: st, phase: ph, hold: st === 'run' ? 'carry' : 'aim', aim: -0.08, type: 'rifle' }), 'aster', 'rifle', i % 3);
-    ctx.restore();
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = sx + 520 + i * 40;
-    ctx.save(); ctx.translate(x, sy + 118); ctx.scale(1.2, 1.2);
-    drawSoldier(pose(0, 0, -1, { stance: 'crouch', hold: 'aim', aim: -0.05, type: i === 1 ? 'mg' : 'rifle' }), 'varn', i === 1 ? 'mg' : 'rifle', 1);
-    ctx.restore();
-  }
+  drawPaper(250, 34, 780, 372, 11);
+  text('REPUBLIC OF ASTER · OFFICE OF THE PRESIDENT · 1941', 640, 66, 15, PAL.inkSoft);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(290, 84, 700, 2);
+  text('WAR PRESIDENT', 640, 132, 58, PAL.ink, 'center', SERIF, 'bold');
+  stamp('TOP SECRET', 945, 104, -0.2, 'rgba(163,38,28,0.85)', 16);
+  text('Balance the books. Sign the decrees. Lead soldiers who think.', 640, 180, 17, PAL.inkSoft);
+  // a god-view vignette: a commander's aura and a squad in formation, a field gun behind
+  ctx.save(); ctx.beginPath(); ctx.rect(290, 204, 700, 182); ctx.clip();
+  ctx.fillStyle = '#6d7343'; ctx.fillRect(290, 204, 700, 182);
+  for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(${hash2(i, 1) > 0.5 ? '90,80,50' : '120,128,80'},0.35)`; ctx.beginPath(); ctx.ellipse(290 + hash2(i, 2) * 700, 204 + hash2(i, 3) * 182, 10 + hash2(i, 4) * 30, 5 + hash2(i, 5) * 12, 0, 0, Math.PI * 2); ctx.fill(); }
+  withView(560, 300, 1.15, () => {
+    ctx.strokeStyle = 'rgba(217,180,90,0.9)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(sx(0), sy(0), 120 * VIEW.z, 120 * VIEW.z * FLAT, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    const sq = [[-50, -60], [-30, -25], [-55, 10], [-28, 45], [-48, 75], [30, -50], [40, 30]];
+    const items = [{ x: 0, y: 0, f: () => drawPerson(0, 0, 0.1, { nat: 'aster', type: 'cmd', rank: 2 }, { hold: 'binoc' }) }];
+    sq.forEach(([x, y], i) => items.push({ x, y, f: () => drawPerson(x + 20, y, 0.05, { nat: 'aster', type: i > 4 ? 'tech' : 'tac', rank: i % 3 }, i > 4 ? { stance: 'crouch', hold: 'wrench', phase: t * 3 + i } : { stance: 'walk', hold: 'carry', phase: t * 6 + i }) }));
+    items.sort((a, b) => a.y - b.y).forEach(it => it.f());
+    for (const [x, y] of [[190, -40], [210, 20], [200, 70]]) drawPerson(x, y, Math.PI, { nat: 'varn', type: 'tac', rank: 0 }, { stance: 'crouch', hold: 'aim' });
+  });
   ctx.restore();
-  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.strokeRect(290.5, 204.5, 700, 182);
 }

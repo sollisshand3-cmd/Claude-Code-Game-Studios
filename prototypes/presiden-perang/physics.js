@@ -1,193 +1,157 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Question: Adakah keputusan presiden (dasar dan risikan) terasa mengubah pertempuran ragdoll, dan adakah pertempuran tu seronok ditonton dan dikawal?
+// Question: Do the president's decisions (economy, policy, doctrine, intelligence) visibly change how intelligent soldiers fight in a god-view ragdoll battle?
 // Date: 2026-12-03
 'use strict';
-// physics.js: verlet ragdolls (a fallen soldier keeps the pose he died in and the push that
-// killed him), loose props (rifles, helmets) and every particle on the battlefield.
-// A world is anything with groundAt(x), solids[] ({x0,x1,y0,y1,alive}) and width.
+// physics.js: the god-view camera (x and y on the ground, z up, seen from above at an angle),
+// verlet ragdolls in three dimensions, dropped props, and the particles of a battlefield.
 
-const RAG_NAMES = ['head', 'neck', 'hip', 'eF', 'hF', 'eB', 'hB', 'kF', 'fF', 'kB', 'fB'];
-const RAG_BONES = [['head', 'neck'], ['neck', 'hip'], ['neck', 'eF'], ['eF', 'hF'], ['neck', 'eB'], ['eB', 'hB'],
-  ['hip', 'kF'], ['kF', 'fF'], ['hip', 'kB'], ['kB', 'fB']];
+// ---- Camera: ground y is foreshortened, height lifts things up the screen -------------------
+const FLAT = 0.72;
+const VIEW = { x: 0, y: 0, z: 1 };
+function sx(x) { return (x - VIEW.x) * VIEW.z + W / 2; }
+function sy(y, z = 0) { return ((y - VIEW.y) * FLAT - z) * VIEW.z + H / 2; }
+function toWorld(px, py) { return [(px - W / 2) / VIEW.z + VIEW.x, (py - H / 2) / VIEW.z / FLAT + VIEW.y]; }
 
-function vpoint(x, y, vx, vy) { return { x, y, px: x - vx * STEP, py: y - vy * STEP }; }
-function integrate(p, g) {
-  const d = tune.damping, vx = (p.x - p.px) * d, vy = (p.y - p.py) * d;
-  p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + g * STEP * STEP;
-}
-function collidePoint(p, world, r = 0) {
-  if (p.x < 2) { p.x = 2; p.px = p.x + (p.x - p.px) * 0.3; }
-  if (p.x > world.width - 2) { p.x = world.width - 2; p.px = p.x + (p.x - p.px) * 0.3; }
-  const g = world.groundAt(p.x) - r;
-  if (p.y > g) {
-    const vx = p.x - p.px, vy = p.y - p.py;
-    p.y = g; p.py = g + vy * tune.groundBounce; p.px = p.x - vx * tune.groundFriction;
-    return true;
+// ---- Ragdolls -------------------------------------------------------------------------------
+// Joints: 0 head, 1 neck, 2 hip, 3 knee L, 4 foot L, 5 knee R, 6 foot R, 7 elbow L, 8 hand L,
+// 9 elbow R, 10 hand R. Each joint is [x, y, z].
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [1, 7], [7, 8], [1, 9], [9, 10]];
+const BRACES = [[0, 2], [1, 3], [1, 5]];
+const MINS = [[3, 5, 4], [4, 6, 5], [8, 2, 6], [10, 2, 6], [0, 4, 12], [0, 6, 12]];
+function vpoint(p, vx, vy, vz) { return { x: p[0], y: p[1], z: Math.max(0, p[2]), px: p[0] - vx * STEP, py: p[1] - vy * STEP, pz: Math.max(0, p[2]) - vz * STEP }; }
+function integrate(p, fieldW, fieldH) {
+  const d = tune.damping;
+  const vx = (p.x - p.px) * d, vy = (p.y - p.py) * d, vz = (p.z - p.pz) * d;
+  p.px = p.x; p.py = p.y; p.pz = p.z;
+  p.x += vx; p.y += vy; p.z += vz - tune.gravity * STEP * STEP;
+  if (p.z < 0) { // the ground: bounce up, drag along
+    p.z = 0; p.pz = vz * tune.groundBounce;
+    p.px = p.x - vx * tune.groundFriction; p.py = p.y - vy * tune.groundFriction;
   }
-  for (const s of world.solids) {
-    if (!s.alive || p.x <= s.x0 || p.x >= s.x1 || p.y <= s.y0 || p.y >= s.y1) continue;
-    const dl = p.x - s.x0, dr = s.x1 - p.x, dt = p.y - s.y0, db = s.y1 - p.y, m = Math.min(dl, dr, dt, db);
-    if (m === dt) { p.y = s.y0; p.px = p.x - (p.x - p.px) * tune.groundFriction; p.py = p.y; }
-    else if (m === dl) { p.x = s.x0; p.px = p.x; }
-    else if (m === dr) { p.x = s.x1; p.px = p.x; }
-    else p.y = s.y1;
-    return true;
-  }
-  return false;
+  if (fieldW) { p.x = clamp(p.x, 4, fieldW - 4); p.y = clamp(p.y, 4, fieldH - 4); }
 }
-function solveStick(a, b, len, k = 1) {
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, f = (d - len) / d * 0.5 * k;
-  a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+function solveStick(a, b, len) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 0.001, k = (d - len) / d / 2;
+  a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k;
+  if (a.z < 0) a.z = 0; if (b.z < 0) b.z = 0;
 }
-function solveMin(a, b, min) {
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
-  if (d >= min) return;
-  const f = (d - min) / d * 0.5; a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+function solveMin(a, b, len) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 0.001;
+  if (d >= len) return;
+  const k = (d - len) / d / 2;
+  a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k;
 }
-const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-
+/** A fallen soldier: starts from their living pose and the blow that killed them. */
 class Ragdoll {
-  // J: the pose at death. vx, vy: the body's own motion. hit: { x, y, vx, vy, r } a push
-  // centred on a point (a bullet: the chest; a blast: the whole body).
-  constructor(J, vx, vy, nat, type, rank, hit) {
-    this.p = {};
-    for (const n of RAG_NAMES) {
-      const j = J[n];
-      let ivx = vx, ivy = vy;
-      if (hit) {
-        const d = Math.hypot(j.x - hit.x, j.y - hit.y), f = hit.r ? Math.max(0, 1 - d / hit.r) : 1;
-        ivx += hit.vx * (0.35 + 0.65 * f); ivy += hit.vy * (0.35 + 0.65 * f);
-      }
-      this.p[n] = vpoint(j.x, j.y, ivx, ivy);
-    }
-    const P = this.p;
-    this.sticks = RAG_BONES.map(([a, b]) => [P[a], P[b], Math.max(4, dist(P[a], P[b]))]);
-    this.braces = [[P.head, P.hip, dist(P.head, P.hip), 0.18]]; // a soft spine: the neck bends, never folds flat
-    const leg = 13;
-    this.mins = [[P.fF, P.hip, leg * 0.7], [P.fB, P.hip, leg * 0.7], [P.hF, P.neck, 7], [P.hB, P.neck, 7],
-      [P.head, P.hip, 18], [P.kF, P.neck, 16], [P.kB, P.neck, 16]];
-    this.face = J.face; this.nat = nat; this.type = type; this.rank = rank;
-    this.still = 0; this.sleeping = false; this.age = 0; this.alpha = 1;
+  constructor(J, v, look, field) {
+    this.look = look; this.field = field;
+    this.p = J.map((j, i) => vpoint(j, v[0] * (i === 0 ? 1.15 : 1), v[1] * (i === 0 ? 1.15 : 1), v[2] * (i <= 1 ? 1.2 : i === 2 ? 1 : 0.8)));
+    this.len = BONES.map(([a, b]) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]));
+    this.brace = BRACES.map(([a, b]) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]));
+    this.still = 0; this.asleep = false; this.fading = false; this.alpha = 1;
   }
-  wake() { this.sleeping = false; this.still = 0; }
-  push(x, y, r, vx, vy) {
-    let any = false;
-    for (const n of RAG_NAMES) {
-      const p = this.p[n], d = Math.hypot(p.x - x, p.y - y);
-      if (d < r) { const f = 1 - d / r; p.px -= vx * f * STEP; p.py -= vy * f * STEP; any = true; }
+  push(x, y, f, lift) { // a later blast moves the body too
+    this.asleep = false; this.still = 0;
+    for (const p of this.p) {
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
+      p.px -= dx / d * f * STEP; p.py -= dy / d * f * STEP; p.pz -= lift * STEP * (0.8 + hash2(p.x, p.y) * 0.4);
     }
-    if (any) this.wake();
-    return any;
   }
-  update(world) {
-    this.age += STEP;
-    if (this.sleeping) return;
-    const g = tune.gravity;
-    for (const n of RAG_NAMES) integrate(this.p[n], g);
-    const it = tune.ragIterations;
-    for (let k = 0; k < it; k++) {
-      for (const s of this.sticks) solveStick(s[0], s[1], s[2]);
-      for (const b of this.braces) solveStick(b[0], b[1], b[2], b[3]);
-      for (const m of this.mins) solveMin(m[0], m[1], m[2]);
-      for (const n of RAG_NAMES) collidePoint(this.p[n], world, n === 'head' ? 3 : 1.5);
+  update() {
+    if (this.fading) this.alpha -= STEP / 2;
+    if (this.asleep) return;
+    const fw = this.field && this.field.width, fh = this.field && this.field.height;
+    for (const p of this.p) integrate(p, fw, fh);
+    for (let it = 0; it < tune.ragIterations; it++) {
+      BONES.forEach(([a, b], i) => solveStick(this.p[a], this.p[b], this.len[i]));
+      BRACES.forEach(([a, b], i) => solveStick(this.p[a], this.p[b], this.brace[i]));
+      for (const [a, b, m] of MINS) solveMin(this.p[a], this.p[b], m);
     }
-    let mv = 0;
-    for (const n of RAG_NAMES) { const p = this.p[n]; mv = Math.max(mv, Math.abs(p.x - p.px) + Math.abs(p.y - p.py)); }
-    this.still = mv < 0.06 ? this.still + 1 : 0;
-    if (this.still > 50) this.sleeping = true;
+    let e = 0; for (const p of this.p) e += Math.abs(p.x - p.px) + Math.abs(p.y - p.py) + Math.abs(p.z - p.pz);
+    if (e < 0.5) { if ((this.still += STEP) > 1) this.asleep = true; } else this.still = 0;
   }
-  joints() { return Object.assign({ face: this.face }, this.p); }
-  draw() { drawSoldier(this.joints(), this.nat, this.type, this.rank, { dead: true, alpha: this.alpha }); }
+  get x() { return this.p[2].x; }
+  get y() { return this.p[2].y; }
+  joints() { return this.p.map(p => [p.x, p.y, p.z]); }
+  draw() {
+    ctx.globalAlpha = Math.max(0, this.alpha);
+    drawShadow(this.p[2].x, this.p[2].y, 9, Math.max(this.p[0].z, this.p[2].z));
+    drawFigure(this.joints(), this.look, null);
+    ctx.globalAlpha = 1;
+  }
+}
+/** A dropped rifle or a helmet: two points, one stick. */
+class Prop {
+  constructor(a, b, v, kind, color, field) {
+    this.kind = kind; this.color = color; this.field = field;
+    const spin = (hash2(a[0], a[1], 3) - 0.5) * 120;
+    this.a = vpoint(a, v[0] + spin, v[1] - spin, v[2]); this.b = vpoint(b, v[0] - spin, v[1] + spin, v[2] * 0.8);
+    this.len = Math.max(2, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); this.life = 40; this.alpha = 1;
+  }
+  update() {
+    this.life -= STEP; if (this.life < 2) this.alpha = this.life / 2;
+    integrate(this.a, this.field.width, this.field.height); integrate(this.b, this.field.width, this.field.height);
+    solveStick(this.a, this.b, this.len);
+  }
+  get y() { return (this.a.y + this.b.y) / 2; }
+  draw() {
+    ctx.globalAlpha = Math.max(0, this.alpha);
+    const ax = sx(this.a.x), ay = sy(this.a.y, this.a.z), bx = sx(this.b.x), by = sy(this.b.y, this.b.z);
+    if (this.kind === 'helmet') {
+      const r = 4 * VIEW.z;
+      ctx.fillStyle = this.color; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse((ax + bx) / 2, (ay + by) / 2, r * 1.3, r, Math.atan2(by - ay, bx - ax), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4 * VIEW.z; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = this.color; ctx.lineWidth = 2 * VIEW.z; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
-class Prop { // a dropped weapon: two points and a stick
-  constructor(type, a, b, vx, vy, spin) {
-    this.type = type;
-    this.a = vpoint(a.x, a.y, vx - spin, vy - spin * 0.5);
-    this.b = vpoint(b.x, b.y, vx + spin, vy + spin * 0.5);
-    this.len = Math.max(6, dist(a, b)); this.sleeping = false; this.still = 0; this.age = 0;
-  }
-  push(x, y, r, vx, vy) {
-    for (const p of [this.a, this.b]) {
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (d < r) { const f = 1 - d / r; p.px -= vx * f * STEP; p.py -= vy * f * STEP; this.sleeping = false; this.still = 0; }
-    }
-  }
-  update(world) {
-    this.age += STEP;
-    if (this.sleeping) return;
-    integrate(this.a, tune.gravity); integrate(this.b, tune.gravity);
-    for (let k = 0; k < 3; k++) { solveStick(this.a, this.b, this.len); collidePoint(this.a, world, 1); collidePoint(this.b, world, 1); }
-    const mv = Math.abs(this.a.x - this.a.px) + Math.abs(this.a.y - this.a.py) + Math.abs(this.b.x - this.b.px) + Math.abs(this.b.y - this.b.py);
-    this.still = mv < 0.08 ? this.still + 1 : 0;
-    if (this.still > 40) this.sleeping = true;
-  }
-  draw() { drawGun(this.type, this.a, this.b); }
-}
-
-// ---- Particles: smoke, dust, flashes, clods of dirt, sandbag chunks, helmets, casings -------
+// ---- Particles: smoke, dust, fire, dirt, flashes, labels ------------------------------------
 class Particles {
   constructor() { this.list = []; }
-  add(p) { this.list.push(p); if (this.list.length > 900) this.list.splice(0, this.list.length - 900); return p; }
-  spawn(kind, x, y, vx, vy, life, size, extra) {
-    return this.add(Object.assign({ kind, x, y, vx, vy, life, max: life, size, rot: rng() * 6.28, vr: (rng() - 0.5) * 12, rest: false }, extra || {}));
-  }
-  update(world) {
-    const g = tune.gravity;
+  add(kind, x, y, z, vx, vy, vz, life, size, color) { if (this.list.length < 900) this.list.push({ kind, x, y, z, vx, vy, vz, life, max: life, size, color }); }
+  label(x, y, s, color) { this.list.push({ kind: 'text', x, y, z: 40, vx: 0, vy: 0, vz: 22, life: 2.2, max: 2.2, size: 15, color, s }); }
+  update(dt) {
     for (const p of this.list) {
-      p.life -= STEP;
-      if (p.kind === 'smoke') { p.x += p.vx * STEP; p.y += p.vy * STEP; p.vy *= 0.99; p.vx = p.vx * 0.99 + 6 * STEP; p.size += 14 * STEP; continue; }
-      if (p.kind === 'dust') { p.x += p.vx * STEP; p.y += p.vy * STEP; p.vx *= 0.94; p.vy *= 0.94; p.size += 20 * STEP; continue; }
-      if (p.kind === 'flash' || p.kind === 'ring') { p.size += (p.grow || 0) * STEP; continue; }
-      if (p.kind === 'text') { p.y -= 22 * STEP; continue; }
-      if (p.rest) continue;
-      p.vy += g * STEP * (p.kind === 'spark' ? 0.4 : 1);
-      p.x += p.vx * STEP; p.y += p.vy * STEP; p.rot += p.vr * STEP;
-      const gy = world.groundAt(p.x) - (p.kind === 'chunk' ? p.size * 0.4 : 1);
-      if (p.y > gy) {
-        p.y = gy;
-        if (p.kind === 'spark' || p.kind === 'fire') { p.life = Math.min(p.life, 0.05); continue; }
-        if (Math.abs(p.vy) < 90) { p.rest = true; p.vx = 0; p.vy = 0; p.vr = 0; }
-        else { p.vy *= -0.3; p.vx *= 0.5; p.vr *= 0.5; }
-      }
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.kind === 'dirt' || p.kind === 'chunk' || p.kind === 'casing' || p.kind === 'spark') {
+        p.vz -= tune.gravity * dt;
+        if (p.z < 0) { p.z = 0; p.vz *= -0.25; p.vx *= 0.5; p.vy *= 0.5; if (p.kind === 'spark') p.life = 0; }
+      } else if (p.kind === 'smoke' || p.kind === 'dust') { p.vx *= 0.985; p.vy *= 0.985; p.size += dt * (p.kind === 'smoke' ? 9 : 6); }
+      else if (p.kind === 'leaflet') { p.vz = Math.max(-14, p.vz - 30 * dt); if (p.z < 0) { p.z = 0; p.vx = p.vy = p.vz = 0; } }
     }
     this.list = this.list.filter(p => p.life > 0);
   }
-  draw(layer) { // layer 'back' (smoke behind figures) or 'front'
+  draw(layer) { // layer 'ground' draws what lies under figures, 'air' what floats above them
     for (const p of this.list) {
-      const a = clamp(p.life / p.max, 0, 1);
+      const ground = p.kind === 'ring' || p.kind === 'scorch' || (p.z <= 0.5 && (p.kind === 'chunk' || p.kind === 'casing' || p.kind === 'leaflet'));
+      if ((layer === 'ground') !== ground) continue;
+      const t = p.life / p.max, x = sx(p.x), y = sy(p.y, p.z), s = p.size * VIEW.z;
       switch (p.kind) {
-        case 'smoke': if (layer !== 'back') break;
-          ctx.fillStyle = `rgba(${p.shade || 110},${(p.shade || 110) - 4},${(p.shade || 110) - 10},${0.42 * a})`;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill(); break;
-        case 'dust': if (layer !== 'front') break;
-          ctx.fillStyle = `rgba(120,100,72,${0.45 * a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill(); break;
-        case 'flash': if (layer !== 'front') break;
-          { const r = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
-            r.addColorStop(0, `rgba(255,248,214,${a})`); r.addColorStop(0.4, `rgba(255,190,90,${0.8 * a})`); r.addColorStop(1, 'rgba(255,120,40,0)');
-            ctx.fillStyle = r; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill(); } break;
-        case 'ring': if (layer !== 'front') break;
-          ctx.strokeStyle = `rgba(240,225,190,${0.5 * a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.stroke(); break;
-        case 'fire': case 'spark': if (layer !== 'front') break;
-          ctx.fillStyle = p.kind === 'fire' ? `rgba(255,170,60,${a})` : `rgba(255,230,150,${a})`;
-          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); break;
-        case 'dirt': if (layer !== 'front') break;
-          ctx.globalAlpha = Math.min(1, p.life / 1.5); ctx.fillStyle = p.color || PAL.mudDark;
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7); ctx.restore();
+        case 'smoke': ctx.fillStyle = `rgba(${p.color || '120,116,108'},${0.42 * t})`; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill(); break;
+        case 'dust': ctx.fillStyle = `rgba(120,98,70,${0.4 * t})`; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill(); break;
+        case 'flash': ctx.fillStyle = `rgba(255,236,180,${t})`; ctx.beginPath(); ctx.arc(x, y, s * (1.4 - t * 0.4), 0, Math.PI * 2); ctx.fill(); break;
+        case 'fire': ctx.fillStyle = `rgba(255,${140 + 80 * t | 0},60,${t})`; ctx.beginPath(); ctx.arc(x, y, s * t + 1, 0, Math.PI * 2); ctx.fill(); break;
+        case 'ring': ctx.strokeStyle = `rgba(255,230,190,${0.7 * t})`; ctx.lineWidth = 3 * VIEW.z;
+          ctx.beginPath(); ctx.ellipse(x, y, s * (1.1 - t), s * (1.1 - t) * FLAT, 0, 0, Math.PI * 2); ctx.stroke(); break;
+        case 'spark': ctx.fillStyle = `rgba(255,220,140,${t})`; ctx.fillRect(x - 1, y - 1, 2.5, 2.5); break;
+        case 'dirt': case 'chunk': ctx.fillStyle = p.color || PAL.mudDark; ctx.fillRect(x - s / 2, y - s / 2, s, s); break;
+        case 'casing': ctx.fillStyle = PAL.brass; ctx.fillRect(x, y, 2 * VIEW.z, 1.2 * VIEW.z); break;
+        case 'leaflet': ctx.fillStyle = `rgba(240,232,210,${Math.min(1, t * 3)})`; ctx.save(); ctx.translate(x, y); ctx.rotate(p.x * 0.3 + p.life * 3);
+          ctx.fillRect(-3 * VIEW.z, -2 * VIEW.z, 6 * VIEW.z, 4 * VIEW.z); ctx.restore(); break;
+        case 'text': ctx.globalAlpha = Math.min(1, t * 2);
+          text(p.s, x + 1, y + 1, p.size, 'rgba(0,0,0,0.7)', 'center', FONT, 'bold'); text(p.s, x, y, p.size, p.color || '#f6ecd0', 'center', FONT, 'bold');
           ctx.globalAlpha = 1; break;
-        case 'chunk': if (layer !== 'front') break; // a burst sandbag
-          ctx.globalAlpha = Math.min(1, p.life / 2);
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-          ctx.fillStyle = '#9b8a62'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 6.283); ctx.fill(); ctx.stroke();
-          ctx.restore(); ctx.globalAlpha = 1; break;
-        case 'casing': if (layer !== 'front') break;
-          ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = PAL.brass; ctx.fillRect(p.x - 1, p.y - 0.6, 2.2, 1.2); ctx.globalAlpha = 1; break;
-        case 'helmet': if (layer !== 'front') break;
-          ctx.globalAlpha = Math.min(1, p.life / 2); drawHelmet(p.nat, p.x, p.y, p.rot, 1); ctx.globalAlpha = 1; break;
-        case 'text': if (layer !== 'front') break;
-          ctx.globalAlpha = Math.min(1, p.life); text(p.text, p.x, p.y, 15, p.color || '#fff4cf', 'center', FONT, 'bold'); ctx.globalAlpha = 1; break;
       }
     }
   }
+}
+function drawShadow(x, y, r, z = 0) {
+  const k = Math.max(0.4, 1 - z / 120);
+  ctx.fillStyle = `rgba(20,14,8,${0.28 * k})`;
+  ctx.beginPath(); ctx.ellipse(sx(x), sy(y), r * VIEW.z * (1 + z / 200), r * VIEW.z * FLAT * 0.8, 0, 0, Math.PI * 2); ctx.fill();
 }
