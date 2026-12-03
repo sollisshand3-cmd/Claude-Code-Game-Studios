@@ -1,0 +1,35 @@
+L1	pass	evidence/title.png	Meja kayu, peta kertas, cop SULIT, label taip (desk.png); diorama sisi suram dengan kawat, karung pasir, asap dan bukit parallax (play.png); tiga warna negara; tiada darah; pin dan garisan pensel pada Dorsk yang ditawan (after-battle.png); setiap figura dilukis, tiada emoji
+L2	pass	evidence/nearest-game.txt	Ragdoll sisi ala People Playground, indeks dan dasar ala Hearts of Iron, letak-dan-tonton dalam sandbox, keputusan presiden; tiada aset atau watak disalin
+L3	pass	evidence/play.png	Peta meja statik (desk.png); medan sisi dengan pan mendatar A/D dan seret (battle.js camera)
+F1	pass	evidence/desk.png	10 wilayah, 3 negara (Aster, Varn, Olm), Giliran 1/25
+F2	pass	evidence/desk.png	Empat bar indeks; Ucapan Presiden ditandatangani dan Sokongan naik 60 ke 66
+F3	pass	evidence/desk.png	Wilayah jauh berkabus (?), Dorsk anggaran ~4-8, ramalan menang 39-89%; perisik: campaign.js:202, anggaran: campaign.js:146, ramalan: campaign.js:237
+F4	pass	evidence/sandbox.png	Askar mara dan menembak, letupan artileri, badan ragdoll terpelanting dan kekal di tanah (physics.js:49, battle.js:376)
+F5	pass	evidence/play.png	Askar mara berselang ke perlindungan dan karung pasir; pickCover battle.js:204, tunduk bila ditekan battle.js:189, lari dan pulih semangat battle.js:256, bom tangan battle.js:325
+F6	pass	evidence/after-battle.png	Selepas menang Vet naik 3 ke 5, nama berpangkat Kpl. dengan bilangan musuh ditumbangkan; xp dan pangkat battle.js:389, kesan pangkat pada ketepatan battle.js:357
+F7	pass	evidence/play.png	Senapang, Mesingan (setup bipod battle.js:145, dalam kubu) dan Mortar (lobMortar battle.js:339) setiap satu menyerang berbeza
+F8	pass	evidence/desk.png	Varn: PERANG, serang dari giliran 3 (campaign.js:287); Olm berkecuali hingga g.8 (campaign.js:172), syarat serang lebih tinggi (config olmAttackRatio)
+F9	pass	evidence/desk.png	Ringkasan giliran newTurn campaign.js:161; tooltip pada bar atas campaign.js:485 dan HUD medan battle.js:867
+F10	pass	evidence/sandbox.png	Unit dua pihak diletak, Enter main, Z undo (battle.js:673), R reset
+S1	pass	evidence/desk.png	Meja Presiden, dasar setiap giliran, kudeta bila Sokongan 0 (campaign.js:170)
+S2	pass	evidence/desk.png	Empat indeks negara diubah oleh kad dasar
+S3	pass	evidence/desk.png	Risikan, perisik, kabus dan ramalan
+S4	pass	evidence/sandbox.png	Ragdoll verlet 11 sendi dengan kekangan (physics.js:49)
+S5	pass	evidence/play.png	Perlindungan, mara berselang, tekanan, semangat, bom tangan, elak peluru meriam (battle.js:248)
+S6	pass	evidence/after-battle.png	Pangkat Rekrut, Veteran, Elit dibawa ke operasi seterusnya
+S7	pass	evidence/desk.png	Thin stand-in: peta 10 wilayah dan medan 2300px
+S8	pass	evidence/title.png	Thin stand-in: dua mod, Kempen Presiden dan Sandbox Pertempuran
+M1	pass	evidence/title.png	Skrin tajuk dengan pilihan Kempen
+M2	pass	evidence/desk.png	Aster biru, wilayah musuh berkabus
+M3	pass	evidence/desk.png	Kad dasar ditandatangani, bar Sokongan bergerak
+M4	pass	evidence/play.png	Perisik dihantar ke Dorsk (S) dalam larian check; kekuatan tepat muncul (campaign.js:558)
+M5	pass	evidence/play.png	Serang membawa ke medan, askar mara berselang
+M6	pass	evidence/sandbox.png	Klik artileri, askar terpelanting sebagai ragdoll
+M7	pass	evidence/after-battle.png	Dorsk ditawan dan bertukar biru, Sokongan +5, askar terselamat dapat xp
+M8	not_assessed	-	Baris ini hanya penanda (guessed) perenggan, bukan satu item
+C1	pass	battle.js:73	Serangan paksa Varn giliran 3 (campaign.js:300); pihak bertahan dapat parit (battle.js makeField)
+C2	pass	campaign.js:357	Kalah: wilayah hilang, Sokongan turun supportLoss + supportProvinceLost
+C3	pass	campaign.js:172	Olm masuk perang pada olmJoinTurn 8; rival membesar setiap giliran (campaign.js:266)
+C4	pass	campaign.js:170	Wang dibahagi antara rekrut, dasar dan bala bantuan; Sokongan 0 membawa ke kudeta
+C5	not_assessed	-	Baris rasa: hanya dapat dinilai dengan bermain
+C6	not_assessed	-	Baris ini hanya penanda (provisional) perenggan, bukan satu item

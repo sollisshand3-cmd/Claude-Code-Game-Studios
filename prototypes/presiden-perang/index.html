@@ -1,0 +1,313 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Adakah keputusan presiden (dasar dan risikan) terasa mengubah pertempuran ragdoll, dan adakah pertempuran tu seronok ditonton dan dikawal? -->
+<!-- Date: 2026-12-03 -->
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presiden Perang</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d1611; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script>
+'use strict';
+// Core: the fixed step, the clock hook, the screen, input and audio. The game itself lives in
+// art.js (drawing), physics.js (ragdolls), battle.js (the battlefield and soldier AI) and
+// campaign.js (the president's desk); the scenes and window.game are at the end of this file.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size
+const PIXEL = false;
+const FONT = '"Courier New", Courier, monospace'; // typewriter: the president's papers
+const SERIF = 'Georgia, "Times New Roman", serif';
+const TITLE = 'Presiden Perang';
+const CONTROLS = [
+  'Meja: klik wilayah · 1/2/3 tandatangan dasar · S perisik · Enter serang · E tamat giliran',
+  'Medan: klik = artileri (F auto) · 1/2/3 bala bantuan · Q mara · W tahan · X undur',
+  'A/D atau seret = kamera · T laju · Space/P jeda · M bisu',
+];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() { // fills the window at any size and pixel ratio
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+  BASE_TRANSFORM = ctx.getTransform();
+}
+let BASE_TRANSFORM;
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', font = FONT, weight = '') {
+  ctx.fillStyle = c; ctx.font = `${weight}${weight ? ' ' : ''}${size}px ${font}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('blur', () => { down.clear(); mouse.down = false; });
+// Pointer, in logical 1280x720 space. A tap (press and release without dragging) is a click;
+// a drag pans the battlefield.
+const mouse = { x: -1, y: -1, down: false, clicked: false, dragDX: 0, dragging: false, sx: 0, sy: 0, wheel: 0 };
+function toLogical(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+canvas.addEventListener('pointermove', e => {
+  const [x, y] = toLogical(e);
+  if (mouse.down) {
+    if (!mouse.dragging && Math.hypot(x - mouse.sx, y - mouse.sy) > 8) mouse.dragging = true;
+    if (mouse.dragging) mouse.dragDX += x - mouse.x;
+  }
+  mouse.x = x; mouse.y = y;
+});
+canvas.addEventListener('pointerdown', e => {
+  startAudio();
+  const [x, y] = toLogical(e);
+  mouse.x = x; mouse.y = y; mouse.sx = x; mouse.sy = y; mouse.down = true; mouse.dragging = false;
+});
+addEventListener('pointerup', () => {
+  if (mouse.down && !mouse.dragging) mouse.clicked = true;
+  mouse.down = false; mouse.dragging = false;
+});
+canvas.addEventListener('wheel', e => { mouse.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false, soundBudget = 0;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination);
+    let noise = null;
+    try {
+      noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.5), ac.sampleRate);
+      const d = noise.getChannelData(0); let s = 12345;
+      for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
+    } catch (e) { noise = null; }
+    audio = { ac, out, noise };
+  }
+  if (audio.ac.state === 'suspended' && audio.ac.resume) audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, endFreq = 0, delay = 0) {
+  if (!audio || muted || soundBudget <= 0) return; soundBudget--;
+  try {
+    const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+  } catch (e) { /* audio is a nicety */ }
+}
+function noiseBurst(dur, vol, freq, type = 'lowpass', delay = 0) {
+  if (!audio || muted || !audio.noise || soundBudget <= 0) return; soundBudget--;
+  try {
+    const ac = audio.ac, t = ac.currentTime + delay;
+    const src = ac.createBufferSource(); src.buffer = audio.noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f).connect(g).connect(audio.out); src.start(t); src.stop(t + dur + 0.05);
+  } catch (e) { /* audio is a nicety */ }
+}
+const sfx = {
+  shot(v = 1) { noiseBurst(0.12, 0.35 * v, 2400, 'bandpass'); },
+  mg(v = 1) { noiseBurst(0.07, 0.3 * v, 1800, 'bandpass'); },
+  boom(v = 1) { noiseBurst(0.9, 0.9 * v, 220); tone(70, 0.6, 'sine', 0.5 * v, 30); },
+  whistle() { tone(1500, 1.3, 'sine', 0.08, 420); },
+  stamp() { noiseBurst(0.15, 0.6, 500); tone(110, 0.12, 'triangle', 0.4, 60); },
+  type() { noiseBurst(0.04, 0.25, 3500, 'highpass'); },
+  click() { tone(660, 0.05, 'square', 0.08); },
+  thump() { tone(90, 0.25, 'sine', 0.35, 50); },
+  fanfare() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.35, 'triangle', 0.15, 0, i * 0.14)); },
+  dirge() { [330, 294, 262, 196].forEach((f, i) => tone(f, 0.5, 'triangle', 0.15, 0, i * 0.22)); },
+};
+</script>
+<script src="art.js"></script>
+<script src="physics.js"></script>
+<script src="battle.js"></script>
+<script src="campaign.js"></script>
+<script>
+'use strict';
+// ---- Scenes -------------------------------------------------------------------------------
+// title · play (the desk, a battle or the sandbox: state.mode) · pause · over (coup or the
+// capital lost) · results (victory or the turn limit) · figures (every unit side by side).
+let scene, state;
+let titleMode = 0; // 0 Kempen, 1 Sandbox
+function reset(mode) {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  mode = mode || (state && state.kind) || 'campaign';
+  state = { t: 0, score: 0, gained: '', kind: mode, mode: 'desk', camp: null, battle: null, ending: '' };
+  if (mode === 'campaign') { state.camp = new Campaign(); state.mode = 'desk'; }
+  else { state.battle = Battle.sandbox(); state.mode = 'sandbox'; }
+  UI.reset();
+}
+function playUpdate(dt) {
+  if (state.mode === 'desk') state.camp.update(dt);
+  else if (state.mode === 'battle') {
+    state.battle.update(dt);
+    if (state.battle.done) { state.camp.battleFinished(state.battle); state.battle = null; state.mode = 'desk'; }
+  } else if (state.mode === 'sandbox') state.battle.update(dt);
+  if (state.camp && state.camp.ending) {
+    const e = state.camp.ending; state.score = state.camp.score(); state.gained = e.title; state.ending = e;
+    scene = e.win ? 'results' : 'over';
+    if (e.win) sfx.fanfare(); else sfx.dirge();
+    events.push({ type: 'ending', win: e.win, reason: e.title });
+  }
+}
+function playDraw() {
+  UI.begin();
+  if (state.mode === 'desk') state.camp.draw();
+  else state.battle.draw();
+  UI.end();
+}
+function endingCard(title, lines, color, prompt) {
+  ctx.fillStyle = 'rgba(20,14,10,0.62)'; ctx.fillRect(0, 0, W, H);
+  drawPaper(W / 2 - 330, H / 2 - 190, 660, 380, 7);
+  stamp(color === PAL.red ? 'GAGAL' : 'BERJAYA', W / 2 + 200, H / 2 - 140, -0.18, color, 26);
+  text(title, W / 2, H / 2 - 120, 34, PAL.ink, 'center', SERIF, 'bold');
+  lines.forEach((l, i) => text(l, W / 2, H / 2 - 60 + i * 30, 18, PAL.inkSoft));
+  text(prompt, W / 2, H / 2 + 150, 18, PAL.ink);
+}
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() { drawFiguresScene(state.t); },
+  },
+  title: {
+    update() {
+      if (pressed('ArrowUp') || pressed('ArrowDown')) { titleMode = 1 - titleMode; sfx.click(); }
+      if (pressed('Digit1')) titleMode = 0;
+      if (pressed('Digit2')) titleMode = 1;
+      if (pressed('Enter') || pressed('Space') || pressed('Digit1') || pressed('Digit2')) {
+        reset(titleMode === 0 ? 'campaign' : 'sandbox'); scene = 'play'; sfx.stamp(); return;
+      }
+      if (mouse.clicked) {
+        const r = UI.hitRegion(mouse.x, mouse.y);
+        if (r) { r.action(); }
+      }
+    },
+    draw() {
+      UI.begin();
+      drawTitleScreen(titleMode, (clock.now() % 1000));
+      UI.button(W / 2 - 170, 430, 340, 46, '1  KEMPEN PRESIDEN', () => { titleMode = 0; reset('campaign'); scene = 'play'; sfx.stamp(); }, titleMode === 0);
+      UI.button(W / 2 - 170, 486, 340, 46, '2  SANDBOX PERTEMPURAN', () => { titleMode = 1; reset('sandbox'); scene = 'play'; sfx.stamp(); }, titleMode === 1);
+      CONTROLS.forEach((c, i) => text(c, W / 2, 580 + i * 26, 15, '#e8dcc0'));
+      text('Enter: mula · ↑↓ pilih mod', W / 2, 670, 16, '#f3e6c4');
+      UI.end();
+    },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape') || (pressed('Space') && state.mode !== 'desk' && !(state.battle && state.battle.setup))) { scene = 'pause'; return; }
+      state.t += dt;
+      playUpdate(dt);
+    },
+    draw() { playDraw(); },
+  },
+  pause: {
+    update() {
+      if (pressed('KeyP') || pressed('Escape') || pressed('Space')) scene = 'play';
+      if (pressed('KeyQ')) scene = 'title';
+    },
+    draw() {
+      scenes.play.draw();
+      ctx.fillStyle = 'rgba(20,14,10,0.55)'; ctx.fillRect(0, 0, W, H);
+      drawPaper(W / 2 - 220, H / 2 - 90, 440, 180, 3);
+      text('DIJEDA', W / 2, H / 2 - 40, 40, PAL.ink, 'center', SERIF, 'bold');
+      text('P / Space: sambung', W / 2, H / 2 + 14, 20, PAL.inkSoft);
+      text('Q: keluar ke tajuk', W / 2, H / 2 + 46, 20, PAL.inkSoft);
+    },
+  },
+  over: {
+    update() { if (pressed('KeyR') || pressed('Enter')) { reset('campaign'); scene = 'play'; } },
+    draw() {
+      scenes.play.draw();
+      const e = state.ending || {};
+      endingCard(state.gained || 'Kalah', e.lines || [], PAL.red, 'R atau Enter: mula semula');
+    },
+  },
+  results: {
+    update() { if (pressed('Enter') || pressed('KeyR')) { reset('campaign'); scene = 'play'; } },
+    draw() {
+      scenes.play.draw();
+      const e = state.ending || {};
+      endingCard(state.gained || `Skor ${state.score}`, (e.lines || []).concat([`Skor ${state.score}`]), PAL.green, 'Enter: main lagi');
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  soundBudget = 6;
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear(); mouse.clicked = false; mouse.wheel = 0; mouse.dragDX = 0;
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { ctx.setTransform(BASE_TRANSFORM); scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset('campaign');
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

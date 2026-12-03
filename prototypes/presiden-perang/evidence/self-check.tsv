@@ -1,0 +1,73 @@
+time	2026-12-03 01:54:18
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: dua pemandangan. Bilik perang: peta kertas di atas meja kayu presiden, dengan pin, folder bercop *SULIT* dan label taip. Medan perang: diorama sisi 2D yang suram (lumpur, kawat berduri, karung pasir, asap kelabu, bukit jauh berlapis parallax). Warna: Republik Aster (pemain) biru-kelabu, Kesatuan Varn merah karat, Konfederasi Olm oker; tanah coklat lumpur dan zaitun; letupan dan nyala artileri sebagai aksen; bayang sejuk, cahaya letupan panas. Setiap jenis askar ada siluet sendiri (topi keledar, senjata, cara berdiri). Tiada darah: debu, serpihan dan tanah terpelanting. Ciri tersendiri: wilayah yang ditawan ditanda pin dan garisan pensel di peta meja. Every figure drawn, no emoji, no plain circles. *(provisional)*	
+checklist	L2	unlisted	-	References: People Playground (ragdoll fizik pandangan sisi), Hearts of Iron IV (indeks negara dan dasar), Totally Accurate Battle Simulator (letak unit dan tonton), Suzerain (rasa presiden membuat keputusan). Gaya dan idea sahaja, bukan salinan. *(guessed)*	
+checklist	L3	unlisted	-	View: 2D · Camera: peta meja statik; medan perang pandangan sisi dengan pan mendatar. *(provisional)*	
+checklist	F1	unlisted	-	Peta dunia 10 wilayah, 3 negara rekaan, bergilir (thin stand-in)	
+checklist	F2	unlisted	-	Indeks negara: Ekonomi, Sokongan Rakyat, Kesiagaan Tentera dan Risikan, diubah oleh 1 dasar setiap giliran	
+checklist	F3	unlisted	-	Risikan: kabus perang, perisik dedahkan kekuatan musuh, ramalan pertempuran	
+checklist	F4	unlisted	-	Pertempuran ragdoll sisi 2D: askar mara dan menembak, letupan, badan terpelanting, serpihan kekal sebentar	
+checklist	F5	unlisted	-	Askar pintar: berlindung, mara berselang, tunduk bila ditembak, berundur bila semangat jatuh, baling bom tangan	
+checklist	F6	unlisted	-	Pengalaman operasi: askar dan divisyen naik pangkat Rekrut, Veteran, Elit (lebih tepat, berani, cepat)	
+checklist	F7	unlisted	-	3 jenis unit musuh, setiap satu menyerang berbeza: Rifleman, Machine Gunner dalam kubu, Mortar	
+checklist	F8	unlisted	-	Rival AI dengan watak jelas: Varn suka perang, Olm pembina	
+checklist	F9	unlisted	-	Ringkasan giliran dan tooltip pada setiap nombor	
+checklist	F10	unlisted	-	Mod Sandbox Pertempuran: letak unit dua pihak, tekan main, undo dan reset (thin stand-in)	
+checklist	S1	unlisted	-	Presiden simulation · in the slice	
+checklist	S2	unlisted	-	Indeks kebijakan negara · in the slice	
+checklist	S3	unlisted	-	Sistem int (risikan) · in the slice *(guessed)*	
+checklist	S4	unlisted	-	Ragdoll dengan fisik realistik · in the slice	
+checklist	S5	unlisted	-	Askar yang ada intelegens · in the slice	
+checklist	S6	unlisted	-	Experience askar operasi · in the slice	
+checklist	S7	unlisted	-	Map besar · thin stand-in *(guessed)*	
+checklist	S8	unlisted	-	Pelbagai game mode · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	Skrin tajuk, pilih Kempen.	
+checklist	M2	unlisted	-	Meja presiden dibuka: peta 10 wilayah dengan negara awak berwarna biru, wilayah musuh berkabus.	
+checklist	M3	unlisted	-	Awak pilih satu daripada 3 kad dasar (contohnya Wajib Tentera) dan bar indeks bergerak.	
+checklist	M4	unlisted	-	Awak hantar perisik ke wilayah Varn di sebelah: kabus terbuka, kekuatan musuh dan ramalan pertempuran muncul.	
+checklist	M5	unlisted	-	Awak tekan Serang: pandangan beralih ke medan perang, askar awak mara berselang dari perlindungan ke perlindungan.	
+checklist	M6	unlisted	-	Awak klik untuk tembakan artileri dan askar musuh terpelanting sebagai ragdoll.	
+checklist	M7	unlisted	-	Menang: kembali ke peta, wilayah bertukar biru, Sokongan Rakyat naik, dan askar yang terselamat dapat XP.	
+checklist	M8	unlisted	-	*(guessed)*	
+checklist	C1	unlisted	-	Giliran 3: Varn mula serang balik, dan pertempuran pertahanan pertama ialah mempertahankan parit.	
+checklist	C2	unlisted	-	Kalah bermakna wilayah hilang dan Sokongan Rakyat turun.	
+checklist	C3	unlisted	-	Sekitar giliran 8, Olm masuk perang dan tentera musuh semakin besar.	
+checklist	C4	unlisted	-	Wang terhad perlu dibahagikan antara askar, artileri dan propaganda; Sokongan Rakyat 0 bermakna kudeta.	
+checklist	C5	unlisted	-	Kehilangan divisyen veteran memang terasa.	
+checklist	C6	unlisted	-	*(provisional)*	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	16px "Courier New", Courier, monospace	tabular	0
+digits	log	bold 16px "Courier New", Courier, monospace	tabular	0
+digits	log	15px "Courier New", Courier, monospace	tabular	0
+digits	log	14px "Courier New", Courier, monospace	tabular	0
+digits	log	13px "Courier New", Courier, monospace	tabular	0
+digits	log	bold 15px "Courier New", Courier, monospace	tabular	0
+digits	log	bold 14px "Courier New", Courier, monospace	tabular	0
+digits	log	bold 13px "Courier New", Courier, monospace	tabular	0
+digits	log	bold 26px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 17px "Courier New", Courier, monospace	tabular	0
+measure	step-time	play	0.102	40.900	834
+lane	play	stop	13.9	842
+uncaught	play	0
+text	play	canvas	38,12,343,28	22.5	9.82	inside	ASTER  8 askar (1 berpengalaman)
+text	play	canvas	39,36,100,48	18.0	6.05	inside	semangat
+text	play	canvas	944,12,1239,28	22.5	9.80	inside	VARN  3 askar (1 berpengalaman)
+text	play	canvas	1093,36,1154,48	18.0	6.04	inside	semangat
+text	play	canvas	514,9,766,24	21.0	6.35	inside	Operasi: Lembah Rhen → Dorsk
+text	play	canvas	442,31,839,45	24.0	9.41	inside	2:19   Artileri ×1   Perbendaharaan 100
+text	play	canvas	1030,73,1262,88	21.0	5.48	inside	Artileri ditembak (baki 1)
+text	play	canvas	1039,95,1264,110	21.0	5.40	inside	Tembok karung pasir pecah
+text	play	canvas	44,685,98,699	21.0	12.58	inside	Q MARA
+text	play	canvas	163,686,227,696	21.0	11.35	inside	W TAHAN
+text	play	canvas	287,686,351,697	21.0	11.35	inside	X UNDUR
+text	play	canvas	439,685,589,699	19.5	11.35	inside	1 +3 SENAPANG (40)
+text	play	canvas	654,685,787,699	19.5	11.35	inside	2 +MESINGAN (30)
+text	play	canvas	853,685,969,699	19.5	11.35	inside	3 +MORTAR (35)
+text	play	canvas	1071,686,1107,696	21.0	11.35	inside	T ×1
+text	play	canvas	1148,676,1273,688	19.5	11.34	inside	klik = artileri
+text	play	canvas	1160,694,1260,706	19.5	11.35	inside	A/D = kamera
+screen	play	drawn
+shot	play	prototypes/presiden-perang/evidence/play.png
+responds	changed	64
